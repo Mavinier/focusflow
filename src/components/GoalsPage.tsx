@@ -80,7 +80,7 @@ function GoalsPage() {
     [weeks, weeklyProgress.weekStart],
   )
   const trackedMinutes = totalMinutes(periodSessions)
-  const plannedMinutes = weeks.reduce((total, week) => total + week.targetMinutes, 0)
+  const plannedMinutes = weeks.reduce((total, week) => total + week.requiredFocusMinutes, 0)
   const completedWeeks = weeks.filter((week) => week.met).length
   const activeWeeks = weeks.filter((week) => week.actualMinutes > 0).length
   const completion = goalCompletionRate(weeks)
@@ -114,9 +114,17 @@ function GoalsPage() {
         <article className="stat-card">
           <div className="stat-icon lime"><Target size={18} /></div>
           <div>
-            <span className="stat-label">Current weekly goal</span>
-            <strong>{formatDuration(weeklyProgress.targetMinutes)}</strong>
-            <small>{formatDuration(weeklyProgress.trackedMinutes)} tracked this week</small>
+            <span className="stat-label">Required focus this week</span>
+            <strong>{formatDuration(weeklyProgress.requiredFocusMinutes)}</strong>
+            <small>{formatDuration(weeklyProgress.trackedMinutes)} focused</small>
+          </div>
+        </article>
+        <article className="stat-card">
+          <div className="stat-icon peach"><Clock3 size={18} /></div>
+          <div>
+            <span className="stat-label">Entertainment logged</span>
+            <strong>{formatDuration(weeklyProgress.entertainmentMinutes)}</strong>
+            <small>Adds {formatDuration(weeklyProgress.offsetMinutes)} focus</small>
           </div>
         </article>
         <article className="stat-card">
@@ -162,7 +170,7 @@ function GoalsPage() {
 
           <div className="current-goal-total">
             <strong>{formatDuration(weeklyProgress.trackedMinutes)}</strong>
-            <span>of {formatDuration(weeklyProgress.targetMinutes)} focused</span>
+            <span>of {formatDuration(weeklyProgress.requiredFocusMinutes)} required focus</span>
           </div>
           <div className="goal-progress-track" aria-label={`${Math.round(weeklyProgress.progressPercent)} percent of weekly goal`}>
             <span style={{ width: `${Math.min(weeklyProgress.progressPercent, 100)}%` }} />
@@ -172,9 +180,12 @@ function GoalsPage() {
             <strong>
               {weeklyProgress.remainingMinutes > 0
                 ? `${formatDuration(weeklyProgress.remainingMinutes)} remaining`
-                : `${formatDuration(Math.abs(weeklyProgress.remainingMinutes))} over goal`}
+                : 'Focus requirement met'}
             </strong>
           </div>
+          <p className="goal-offset-note">
+            Base target {formatDuration(weeklyProgress.targetMinutes)} · entertainment adds {formatDuration(weeklyProgress.offsetMinutes)}
+          </p>
           <button className="goal-card-action" type="button" onClick={onEditWeeklyGoal}>
             <Pencil size={14} />
             Adjust this target
@@ -201,10 +212,10 @@ function GoalsPage() {
 }
 
 function GoalWeekRow({ week }: { week: WeekPlanActual }) {
-  const progress = week.targetMinutes
-    ? Math.min((week.actualMinutes / week.targetMinutes) * 100, 100)
+  const progress = week.requiredFocusMinutes
+    ? Math.min((week.actualMinutes / week.requiredFocusMinutes) * 100, 100)
     : 0
-  const isOverGoal = week.actualMinutes > week.targetMinutes
+  const isOverGoal = week.actualMinutes > week.requiredFocusMinutes
 
   return (
     <div className={`goal-week-row${week.met ? ' met' : ''}`}>
@@ -212,13 +223,18 @@ function GoalWeekRow({ week }: { week: WeekPlanActual }) {
         <strong>{week.label}</strong>
         <span>{week.met ? 'Goal met' : 'Below target'}</span>
       </div>
-      <div className="goal-week-track" aria-label={`${formatDuration(week.actualMinutes)} actual of ${formatDuration(week.targetMinutes)} planned`}>
+      <div className="goal-week-track" aria-label={`${formatDuration(week.actualMinutes)} actual of ${formatDuration(week.requiredFocusMinutes)} required`}>
         <span style={{ width: `${progress}%` }} />
       </div>
       <div className="goal-week-value">
         <strong>{formatDuration(week.actualMinutes)}</strong>
-        <span>/ {formatDuration(week.targetMinutes)}</span>
-        {isOverGoal && <small className="goal-week-over">+{formatDuration(week.actualMinutes - week.targetMinutes)}</small>}
+        <span>/ {formatDuration(week.requiredFocusMinutes)}</span>
+        {week.offsetMinutes > 0 && (
+          <small className="goal-week-over">
+            +{formatDuration(week.offsetMinutes)} offset
+          </small>
+        )}
+        {isOverGoal && <small className="goal-week-over">+{formatDuration(week.actualMinutes - week.requiredFocusMinutes)} above</small>}
       </div>
     </div>
   )

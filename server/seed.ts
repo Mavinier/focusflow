@@ -26,6 +26,8 @@ if (existingActivity) {
               name: activity.name,
               color: activity.color,
               icon: activity.icon,
+              activityType: activity.activityType,
+              offsetRatio: activity.offsetRatio,
             },
           ]),
       ).values(),
@@ -61,6 +63,8 @@ if (existingActivity) {
           startedAt,
           endedAt,
           durationMinutes: activity.duration,
+          activityType: activity.activityType,
+          offsetRatio: activity.offsetRatio,
         })
       }
     }

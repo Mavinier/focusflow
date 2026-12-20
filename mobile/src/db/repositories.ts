@@ -146,6 +146,8 @@ export function createRepositories(database: AppDatabase): MobileRepositories {
               durationMinutes: session.durationMinutes,
               startedAt: session.startedAt,
               endedAt: session.endedAt,
+              activityType: session.activityType as FocusSessionRow['activityType'],
+              offsetRatio: session.offsetRatio,
               note: session.note,
             }]
           })

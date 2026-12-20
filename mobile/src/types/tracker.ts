@@ -1,5 +1,7 @@
 export type Intensity = 'none' | 'low' | 'medium' | 'high' | 'very-high'
 
+export type ActivityType = 'focus' | 'entertainment'
+
 export type ActivityIconName =
   | 'code'
   | 'database'
@@ -18,6 +20,8 @@ export type Activity = {
   duration: number
   color: string
   icon: ActivityIconName
+  activityType: ActivityType
+  offsetRatio: number
 }
 
 export type DayRecord = {

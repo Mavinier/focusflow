@@ -14,6 +14,9 @@ export type WeekPlanActual = {
   label: string
   targetMinutes: number
   actualMinutes: number
+  entertainmentMinutes: number
+  offsetMinutes: number
+  requiredFocusMinutes: number
   met: boolean
 }
 
@@ -21,6 +24,9 @@ export type WeeklyGoalProgress = {
   weekStart: string
   targetMinutes: number
   trackedMinutes: number
+  entertainmentMinutes: number
+  offsetMinutes: number
+  requiredFocusMinutes: number
   remainingMinutes: number
   progressPercent: number
 }
@@ -39,22 +45,34 @@ export function plannedVsActual(
 
   while (cursor <= to) {
     const weekEnd = getWeekEnd(cursor)
-    const actualMinutes = sessions
+    const weekSessions = sessions
       .filter(
         (session) =>
           session.activityDate >= cursor &&
           session.activityDate <= weekEnd &&
           session.activityDate <= to,
       )
+    const actualMinutes = weekSessions
+      .filter((session) => session.activityType !== 'entertainment')
       .reduce((total, session) => total + session.durationMinutes, 0)
+    const entertainmentMinutes = weekSessions
+      .filter((session) => session.activityType === 'entertainment')
+      .reduce((total, session) => total + session.durationMinutes, 0)
+    const offsetMinutes = Math.round(weekSessions
+      .filter((session) => session.activityType === 'entertainment')
+      .reduce((total, session) => total + session.durationMinutes * (session.offsetRatio ?? 1), 0))
     const targetMinutes = goalMap.get(cursor) ?? defaultTargetMinutes
+    const requiredFocusMinutes = targetMinutes + offsetMinutes
 
     points.push({
       weekStart: cursor,
       label: formatShortDate(cursor).replace(/, \d{4}$/, ''),
       targetMinutes,
       actualMinutes,
-      met: actualMinutes >= targetMinutes,
+      entertainmentMinutes,
+      offsetMinutes,
+      requiredFocusMinutes,
+      met: actualMinutes >= requiredFocusMinutes,
     })
 
     cursor = toDateKey(addDays(new Date(`${cursor}T12:00:00`), 7))
@@ -76,21 +94,33 @@ export function calculateWeeklyGoalProgress(
 ): WeeklyGoalProgress {
   const weekStart = getWeekStart(date)
   const weekEnd = getWeekEnd(weekStart)
-  const trackedMinutes = sessions
+  const weekSessions = sessions
     .filter(
       (session) =>
         session.activityDate >= weekStart && session.activityDate <= weekEnd,
     )
+  const trackedMinutes = weekSessions
+    .filter((session) => session.activityType !== 'entertainment')
     .reduce((total, session) => total + session.durationMinutes, 0)
-  const remainingMinutes = targetMinutes - trackedMinutes
+  const entertainmentMinutes = weekSessions
+    .filter((session) => session.activityType === 'entertainment')
+    .reduce((total, session) => total + session.durationMinutes, 0)
+  const offsetMinutes = Math.round(weekSessions
+    .filter((session) => session.activityType === 'entertainment')
+    .reduce((total, session) => total + session.durationMinutes * (session.offsetRatio ?? 1), 0))
+  const requiredFocusMinutes = targetMinutes + offsetMinutes
+  const remainingMinutes = Math.max(requiredFocusMinutes - trackedMinutes, 0)
 
   return {
     weekStart,
     targetMinutes,
     trackedMinutes,
+    entertainmentMinutes,
+    offsetMinutes,
+    requiredFocusMinutes,
     remainingMinutes,
-    progressPercent: targetMinutes
-      ? Math.round((trackedMinutes / targetMinutes) * 1000) / 10
+    progressPercent: requiredFocusMinutes
+      ? Math.round((trackedMinutes / requiredFocusMinutes) * 1000) / 10
       : 0,
   }
 }

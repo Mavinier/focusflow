@@ -84,6 +84,8 @@ function parseActivity(value: unknown, index: number): Activity {
     isActive: value.isActive === undefined
       ? 1
       : booleanInteger(value.isActive, `activities[${index}].isActive`),
+    activityType: activityType(value.activityType, `activities[${index}].activityType`),
+    offsetRatio: offsetRatio(value.offsetRatio, `activities[${index}].offsetRatio`),
   }
 }
 
@@ -99,6 +101,8 @@ function parseFocusSession(value: unknown, index: number): FocusSession {
       value.durationMinutes,
       `focusSessions[${index}].durationMinutes`,
     ),
+    activityType: activityType(value.activityType, `focusSessions[${index}].activityType`),
+    offsetRatio: offsetRatio(value.offsetRatio, `focusSessions[${index}].offsetRatio`),
     note: nullableString(value.note, `focusSessions[${index}].note`),
   }
 }
@@ -181,6 +185,22 @@ function integerInRange(value: unknown, minimum: number, maximum: number, name: 
 
 function booleanInteger(value: unknown, name: string) {
   if (value !== 0 && value !== 1) throw new Error(`The backup field "${name}" is invalid.`)
+  return value
+}
+
+function activityType(value: unknown, name: string) {
+  if (value === undefined) return 'focus' as const
+  if (value !== 'focus' && value !== 'entertainment') {
+    throw new Error(`The backup field "${name}" is invalid.`)
+  }
+  return value
+}
+
+function offsetRatio(value: unknown, name: string) {
+  if (value === undefined) return 1
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new Error(`The backup field "${name}" is invalid.`)
+  }
   return value
 }
 

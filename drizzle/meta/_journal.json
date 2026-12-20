@@ -29,6 +29,13 @@
       "when": 1793640664387,
       "tag": "0003_archive_activity_areas",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797772929531,
+      "tag": "0004_fixed_mephistopheles",
+      "breakpoints": true
     }
   ]
 }

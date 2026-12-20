@@ -9,6 +9,25 @@ export type ChangelogEntry = {
 }
 
 export const CHANGELOG_ENTRIES: Record<string, ChangelogEntry> = {
+  '0.1.3': {
+    version: '0.1.3',
+    sections: [
+      {
+        title: 'New',
+        items: [
+          'Track entertainment areas such as video games, movies, and sports separately from focus work.',
+          'Configure a custom focus offset ratio for each entertainment area.',
+          'See entertainment time and the additional focus requirement in Goals and Insights.',
+        ],
+      },
+      {
+        title: 'Fixes',
+        items: [
+          'Entertainment sessions no longer inflate focus totals, streaks, or productive-hour insights.',
+        ],
+      },
+    ],
+  },
   '0.1.2': {
     version: '0.1.2',
     sections: [

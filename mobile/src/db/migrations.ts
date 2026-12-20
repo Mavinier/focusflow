@@ -18,6 +18,12 @@ const migrations = {
         tag: '0001_archive_activity_areas',
         breakpoints: true,
       },
+      {
+        idx: 2,
+        when: 1797772929530,
+        tag: '0002_cool_loners',
+        breakpoints: true,
+      },
     ],
   },
   migrations: {
@@ -80,6 +86,10 @@ CREATE TABLE \`weekly_goals\` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX \`weekly_goals_week_start_idx\` ON \`weekly_goals\` (\`week_start\`);`,
     m0001: `ALTER TABLE \`activities\` ADD \`is_active\` integer DEFAULT 1 NOT NULL;`,
+    m0002: `ALTER TABLE \`activities\` ADD \`activity_type\` text DEFAULT 'focus' NOT NULL;--> statement-breakpoint
+ALTER TABLE \`activities\` ADD \`offset_ratio\` real DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE \`focus_sessions\` ADD \`activity_type\` text DEFAULT 'focus' NOT NULL;--> statement-breakpoint
+ALTER TABLE \`focus_sessions\` ADD \`offset_ratio\` real DEFAULT 1 NOT NULL;`,
   },
 }
 

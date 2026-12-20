@@ -1,3 +1,5 @@
+import type { ActivityType } from './tracker'
+
 /**
  * Session-shaped data used by the pure analytics functions.
  *
@@ -13,6 +15,8 @@ export type FocusSessionRow = {
   durationMinutes: number
   startedAt: string | null
   endedAt: string | null
+  activityType?: ActivityType
+  offsetRatio?: number
   note: string | null
 }
 

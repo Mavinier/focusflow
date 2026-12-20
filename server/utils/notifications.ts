@@ -48,7 +48,11 @@ export function syncNotifications() {
     .get()
   const targetMinutes = weeklyGoal?.targetMinutes ?? settings.defaultWeeklyTargetMinutes
   const weekSessions = db
-    .select({ duration: focusSessions.durationMinutes })
+    .select({
+      duration: focusSessions.durationMinutes,
+      activityType: focusSessions.activityType,
+      offsetRatio: focusSessions.offsetRatio,
+    })
     .from(focusSessions)
     .where(
       and(
@@ -57,9 +61,15 @@ export function syncNotifications() {
       ),
     )
     .all()
-  const trackedMinutes = weekSessions.reduce((total, session) => total + session.duration, 0)
+  const trackedMinutes = weekSessions
+    .filter((session) => session.activityType === 'focus')
+    .reduce((total, session) => total + session.duration, 0)
+  const offsetMinutes = Math.round(weekSessions
+    .filter((session) => session.activityType === 'entertainment')
+    .reduce((total, session) => total + session.duration * session.offsetRatio, 0))
+  const requiredFocusMinutes = targetMinutes + offsetMinutes
 
-  if (settings.goalNotificationsEnabled && trackedMinutes >= targetMinutes) {
+  if (settings.goalNotificationsEnabled && trackedMinutes >= requiredFocusMinutes) {
     createNotification(
       `weekly-goal:${weekStart}:met`,
       'goal',
@@ -69,13 +79,13 @@ export function syncNotifications() {
     )
   } else if (
     settings.goalNotificationsEnabled &&
-    trackedMinutes >= Math.round(targetMinutes * 0.8)
+    trackedMinutes >= Math.round(requiredFocusMinutes * 0.8)
   ) {
     createNotification(
       `weekly-goal:${weekStart}:near`,
       'goal',
       'You are close to your weekly goal',
-      `${formatDuration(targetMinutes - trackedMinutes)} left to reach this week’s target.`,
+      `${formatDuration(requiredFocusMinutes - trackedMinutes)} left to reach this week’s target.`,
       '/goals',
     )
   }
@@ -83,6 +93,7 @@ export function syncNotifications() {
   const activeDates = db
     .select({ activityDate: focusSessions.activityDate })
     .from(focusSessions)
+    .where(eq(focusSessions.activityType, 'focus'))
     .all()
     .map((session) => session.activityDate)
     .filter((date) => date <= today)

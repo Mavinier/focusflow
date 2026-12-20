@@ -17,6 +17,7 @@ import {
   getPeriodRange,
   goalCompletionRate,
   hourHistogram,
+  isFocusSession,
   longestSessions,
   mixFromSessions,
   neglectedAreas,
@@ -126,13 +127,20 @@ function InsightsPage() {
     [currentStreak, periodStreak, longestStreak, longSessions, weeks],
   )
   const trackedMinutes = totalMinutes(periodSessions)
-  const activeDaysCount = new Set(periodSessions.map((session) => session.activityDate)).size
+  const focusPeriodSessions = periodSessions.filter(isFocusSession)
+  const entertainmentMinutes = periodSessions
+    .filter((session) => !isFocusSession(session))
+    .reduce((total, session) => total + session.durationMinutes, 0)
+  const offsetMinutes = periodSessions
+    .filter((session) => !isFocusSession(session))
+    .reduce((total, session) => total + session.durationMinutes * (session.offsetRatio ?? 1), 0)
+  const activeDaysCount = new Set(focusPeriodSessions.map((session) => session.activityDate)).size
   const dayCount = countDaysInRange(range.from, range.to)
   const activeRatio = Math.round((activeDaysCount / dayCount) * 1000) / 10
   const maxTrend = Math.max(...trend.map((point) => point.minutes), 1)
   const maxHour = Math.max(...hours.map((bucket) => bucket.minutes), 1)
   const maxWeekday = Math.max(...weekdays.map((day) => day.minutes), 1)
-  const maxPlan = Math.max(...weeks.map((week) => Math.max(week.actualMinutes, week.targetMinutes)), 1)
+  const maxPlan = Math.max(...weeks.map((week) => Math.max(week.actualMinutes, week.requiredFocusMinutes)), 1)
 
   return (
     <div className="page-content">
@@ -183,6 +191,13 @@ function InsightsPage() {
         </article>
         <article className="stat-card">
           <div>
+            <span className="stat-label">Entertainment</span>
+            <strong>{formatDuration(entertainmentMinutes)}</strong>
+            <small>Adds {formatDuration(offsetMinutes)} focus requirement</small>
+          </div>
+        </article>
+        <article className="stat-card">
+          <div>
             <span className="stat-label">Active days</span>
             <strong>{activeDaysCount} <em>/ {dayCount}</em></strong>
             <small>{activeRatio}% of days had focus time</small>
@@ -204,7 +219,7 @@ function InsightsPage() {
         </article>
       </section>
 
-      {!isLoading && periodSessions.length === 0 && !error && (
+      {!isLoading && focusPeriodSessions.length === 0 && entertainmentMinutes === 0 && !error && (
         <p className="data-status">No sessions in this period yet.</p>
       )}
 
@@ -392,10 +407,10 @@ function InsightsPage() {
                       className="plan-actual"
                       style={{ width: `${(week.actualMinutes / maxPlan) * 100}%` }}
                     />
-                    <i className="plan-target" style={{ left: `${(week.targetMinutes / maxPlan) * 100}%` }} />
+                    <i className="plan-target" style={{ left: `${(week.requiredFocusMinutes / maxPlan) * 100}%` }} />
                   </div>
                   <span className="insight-bar-value">
-                    {formatDuration(week.actualMinutes)} / {formatDuration(week.targetMinutes)}
+                    {formatDuration(week.actualMinutes)} / {formatDuration(week.requiredFocusMinutes)}
                   </span>
                 </div>
               ))

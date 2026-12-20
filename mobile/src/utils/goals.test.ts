@@ -64,3 +64,30 @@ test('calculates current weekly progress using the same date boundaries as the s
   equal(progress.remainingMinutes, 60)
   equal(progress.progressPercent, 66.7)
 })
+
+test('adds weighted entertainment time without counting it as focus', () => {
+  const progress = calculateWeeklyGoalProgress(
+    '2026-01-07',
+    [
+      ...sessions,
+      {
+        activityDate: '2026-01-06',
+        activityName: 'Gaming',
+        color: '#c2a6ff',
+        durationMinutes: 60,
+        startedAt: null,
+        endedAt: null,
+        activityType: 'entertainment',
+        offsetRatio: 3,
+        note: null,
+      },
+    ],
+    600,
+  )
+
+  equal(progress.trackedMinutes, 120)
+  equal(progress.entertainmentMinutes, 60)
+  equal(progress.offsetMinutes, 180)
+  equal(progress.requiredFocusMinutes, 780)
+  equal(progress.remainingMinutes, 660)
+})

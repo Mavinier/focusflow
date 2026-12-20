@@ -12,6 +12,7 @@ import {
 } from '../api/activityApi'
 import type { AppOutletContext } from '../types/app'
 import { ACTIVITY_COLOR_PALETTE } from '../data/activityColors'
+import type { ActivityType } from '../types/tracker'
 
 type SettingsDraft = AppSettings
 
@@ -90,8 +91,8 @@ function SettingsPage() {
 
   function updateActivityDraft(
     id: number,
-    key: keyof Pick<ActivityOption, 'name' | 'color' | 'icon'>,
-    value: string,
+    key: keyof Pick<ActivityOption, 'name' | 'color' | 'icon' | 'activityType' | 'offsetRatio'>,
+    value: string | number,
   ) {
     setActivities((current) =>
       current.map((activity) =>
@@ -112,6 +113,8 @@ function SettingsPage() {
         name: activity.name,
         color: activity.color,
         icon: activity.icon,
+        activityType: activity.activityType,
+        offsetRatio: activity.offsetRatio,
       })
       setActivities((current) =>
         current.map((item) => item.id === updatedActivity.id ? updatedActivity : item),
@@ -244,12 +247,12 @@ function SettingsPage() {
               <div className="settings-card-heading">
                 <span className="settings-icon peach"><Palette size={16} /></span>
                 <div>
-                  <p className="eyebrow">Focus areas</p>
-                  <h2>Activity color and icon</h2>
+                  <p className="eyebrow">Activity areas</p>
+                  <h2>Activity type and offset</h2>
                 </div>
               </div>
               <p className="settings-card-copy">
-                Rename an area or adjust its visual identity. Existing sessions keep their history.
+                Rename an area, adjust its visual identity, or classify it as focus or entertainment. Existing sessions keep their history and settings snapshot.
               </p>
 
               <div className="activity-settings-list">
@@ -351,8 +354,8 @@ type ActivitySettingsRowProps = {
   isSaving: boolean
   onChange: (
     id: number,
-    key: keyof Pick<ActivityOption, 'name' | 'color' | 'icon'>,
-    value: string,
+    key: keyof Pick<ActivityOption, 'name' | 'color' | 'icon' | 'activityType' | 'offsetRatio'>,
+    value: string | number,
   ) => void
   onSave: (activity: ActivityOption) => void
   onToggleActive: (activity: ActivityOption) => void
@@ -394,6 +397,38 @@ function ActivitySettingsRow({
         </select>
         <ChevronDown size={12} />
       </div>
+      <div className="settings-select-control compact">
+        <select
+          aria-label={`${activity.name} type`}
+          value={activity.activityType}
+          onChange={(event) => onChange(
+            activity.id,
+            'activityType',
+            event.target.value as ActivityType,
+          )}
+        >
+          <option value="focus">Focus</option>
+          <option value="entertainment">Entertainment</option>
+        </select>
+        <ChevronDown size={12} />
+      </div>
+      {activity.activityType === 'entertainment' ? (
+        <label className="activity-ratio-control">
+          <span>Focus hours per entertainment hour</span>
+          <input
+            aria-label={`${activity.name} focus offset ratio`}
+            min="0.1"
+            step="0.1"
+            type="number"
+            value={activity.offsetRatio}
+            onChange={(event) => onChange(
+              activity.id,
+              'offsetRatio',
+              Number(event.target.value || 1),
+            )}
+          />
+        </label>
+      ) : null}
       <div className="settings-select-control compact">
         <select
           aria-label={`${activity.name} color`}

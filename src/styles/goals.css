@@ -129,6 +129,12 @@
   font-weight: 400;
 }
 
+.goal-offset-note {
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-size: 10px;
+}
+
 .goal-card-action {
   display: flex;
   align-items: center;

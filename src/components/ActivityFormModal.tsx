@@ -6,6 +6,7 @@ import {
   type ActivityOption,
 } from '../api/activityApi'
 import { formatDuration } from '../utils/tracker'
+import type { ActivityType } from '../types/tracker'
 
 type ActivityFormModalProps = {
   isOpen: boolean
@@ -47,6 +48,8 @@ function ActivityFormModal({
 }: ActivityFormModalProps) {
   const [activityDate, setActivityDate] = useState(initialDate)
   const [activityName, setActivityName] = useState('')
+  const [activityType, setActivityType] = useState<ActivityType>('focus')
+  const [offsetRatio, setOffsetRatio] = useState(1)
   const [startTime, setStartTime] = useState('09:00')
   const [endTime, setEndTime] = useState('10:00')
   const [note, setNote] = useState('')
@@ -61,6 +64,8 @@ function ActivityFormModal({
     let cancelled = false
     setActivityDate(initialDate)
     setActivityName('')
+    setActivityType('focus')
+    setOffsetRatio(1)
     const defaultTimeRange = getDefaultTimeRange()
     setStartTime(defaultTimeRange.startTime)
     setEndTime(defaultTimeRange.endTime)
@@ -96,6 +101,10 @@ function ActivityFormModal({
   if (!isOpen) return null
 
   const durationMinutes = getDurationMinutes(startTime, endTime)
+  const selectedActivity = activities.find(
+    (activity) => activity.name.toLowerCase() === activityName.trim().toLowerCase(),
+  )
+  const isNewActivity = Boolean(activityName.trim()) && !selectedActivity
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -113,6 +122,7 @@ function ActivityFormModal({
         activityName,
         startTime,
         endTime,
+        ...(isNewActivity ? { activityType, offsetRatio } : {}),
         note: note.trim() || undefined,
       })
       onSaved(activityDate)
@@ -191,7 +201,7 @@ function ActivityFormModal({
           </div>
 
           <label>
-            What did you work on?
+            What did you do?
             <input
               required
               list="activity-options"
@@ -206,11 +216,44 @@ function ActivityFormModal({
             </datalist>
           </label>
 
+          {isNewActivity ? (
+            <div className="activity-type-fields">
+              <label>
+                Activity type
+                <select
+                  value={activityType}
+                  onChange={(event) => setActivityType(event.target.value as ActivityType)}
+                >
+                  <option value="focus">Focus</option>
+                  <option value="entertainment">Entertainment</option>
+                </select>
+              </label>
+              {activityType === 'entertainment' ? (
+                <label>
+                  Focus hours per entertainment hour
+                  <input
+                    min="0.1"
+                    step="0.1"
+                    type="number"
+                    value={offsetRatio}
+                    onChange={(event) => setOffsetRatio(Number(event.target.value || 1))}
+                  />
+                </label>
+              ) : null}
+            </div>
+          ) : selectedActivity ? (
+            <p className="activity-type-note">
+              {selectedActivity.activityType === 'entertainment'
+                ? `Entertainment · ${selectedActivity.offsetRatio} focus hours per entertainment hour`
+                : 'Focus activity'}
+            </p>
+          ) : null}
+
           <label>
             Note <span className="optional-label">Optional</span>
             <textarea
               rows={3}
-              placeholder="What did you learn or accomplish?"
+              placeholder="What did you learn, accomplish, or enjoy?"
               value={note}
               onChange={(event) => setNote(event.target.value)}
             />

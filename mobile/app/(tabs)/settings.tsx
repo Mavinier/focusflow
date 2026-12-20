@@ -12,7 +12,7 @@ import { SurfaceCard } from '../../src/components/SurfaceCard'
 import { repositories } from '../../src/db/repositories'
 import type { Activity } from '../../src/db/schema'
 import { colors, radii, spacing, typography } from '../../src/theme/tokens'
-import type { ActivityIconName } from '../../src/types/tracker'
+import type { ActivityIconName, ActivityType } from '../../src/types/tracker'
 import {
   getNotificationPermission,
   refreshLocalReminders,
@@ -65,6 +65,11 @@ const iconOptions: { label: string; value: ActivityIconName }[] = [
   { label: 'Study', value: 'study' },
 ]
 
+const activityTypeOptions: { label: string; value: ActivityType }[] = [
+  { label: 'Focus', value: 'focus' },
+  { label: 'Entertainment', value: 'entertainment' },
+]
+
 function ActivityAreaRow({
   activity,
   onChange,
@@ -74,8 +79,8 @@ function ActivityAreaRow({
   activity: Activity
   onChange: (
     id: number,
-    key: keyof Pick<Activity, 'name' | 'color' | 'icon'>,
-    value: string,
+    key: keyof Pick<Activity, 'name' | 'color' | 'icon' | 'activityType' | 'offsetRatio'>,
+    value: string | number,
   ) => void
   onSave: (activity: Activity) => void
   onToggleActive: (activity: Activity) => void
@@ -111,6 +116,39 @@ function ActivityAreaRow({
         onSelect={(color) => onChange(activity.id, 'color', color)}
         selectedColor={activity.color}
       />
+      <View style={styles.choiceRow}>
+        {activityTypeOptions.map((option) => (
+          <Pressable
+            accessibilityLabel={`${activity.name} type ${option.label}`}
+            accessibilityRole="button"
+            key={option.value}
+            onPress={() => onChange(activity.id, 'activityType', option.value)}
+            style={[
+              styles.smallChoice,
+              activity.activityType === option.value && styles.smallChoiceSelected,
+            ]}
+          >
+            <Text style={styles.smallChoiceText}>{option.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {activity.activityType === 'entertainment' ? (
+        <View style={styles.ratioRow}>
+          <Text style={styles.settingDescription}>Focus offset</Text>
+          <TextInput
+            accessibilityLabel={`${activity.name} focus offset ratio`}
+            keyboardType="decimal-pad"
+            onChangeText={(value) => onChange(
+              activity.id,
+              'offsetRatio',
+              Math.max(0.1, Number(value) || 1),
+            )}
+            style={styles.ratioInput}
+            value={String(activity.offsetRatio)}
+          />
+          <Text style={styles.settingDescription}>focus hours per entertainment hour</Text>
+        </View>
+      ) : null}
       <View style={styles.areaActions}>
         <Pressable
           accessibilityLabel={`Save ${activity.name}`}
@@ -166,6 +204,8 @@ export default function SettingsScreen() {
   const [activities, setActivities] = useState<Activity[]>([])
   const [newAreaName, setNewAreaName] = useState('')
   const [newAreaColor, setNewAreaColor] = useState<string>(ACTIVITY_COLOR_PALETTE[0])
+  const [newAreaType, setNewAreaType] = useState<ActivityType>('focus')
+  const [newAreaRatio, setNewAreaRatio] = useState(1)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('undetermined')
@@ -392,8 +432,8 @@ export default function SettingsScreen() {
 
   function updateActivity(
     id: number,
-    key: keyof Pick<Activity, 'name' | 'color' | 'icon'>,
-    value: string,
+    key: keyof Pick<Activity, 'name' | 'color' | 'icon' | 'activityType' | 'offsetRatio'>,
+    value: string | number,
   ) {
     setActivities((current) => current.map((activity) => (
       activity.id === id ? { ...activity, [key]: value } : activity
@@ -407,6 +447,8 @@ export default function SettingsScreen() {
         name: activity.name.trim(),
         color: activity.color,
         icon: activity.icon,
+        activityType: activity.activityType as ActivityType,
+        offsetRatio: activity.offsetRatio,
       })
       if (!updated) throw new Error('Activity area was not found.')
       setActivities((current) => current.map((item) => item.id === updated.id ? updated : item))
@@ -446,9 +488,13 @@ export default function SettingsScreen() {
         name,
         color: newAreaColor,
         icon: 'notes',
+        activityType: newAreaType,
+        offsetRatio: newAreaType === 'entertainment' ? newAreaRatio : 1,
       })
       setActivities((current) => [...current, created].sort((first, second) => first.name.localeCompare(second.name)))
       setNewAreaName('')
+      setNewAreaType('focus')
+      setNewAreaRatio(1)
       setMessage(`${created.name} added.`)
       setError(null)
     } catch (createError: unknown) {
@@ -552,7 +598,7 @@ export default function SettingsScreen() {
       </SurfaceCard>
 
       <SurfaceCard
-        description="Rename areas, change their icon or color, and add new local areas for future sessions."
+        description="Rename areas, change their type, icon, color, or offset, and add new local areas."
         title="Activity areas"
       >
         <Pressable
@@ -593,6 +639,35 @@ export default function SettingsScreen() {
               value={newAreaName}
             />
             <ColorChoices selectedColor={newAreaColor} onSelect={setNewAreaColor} />
+            <View style={styles.choiceRow}>
+              {activityTypeOptions.map((option) => (
+                <Pressable
+                  accessibilityLabel={`New activity type ${option.label}`}
+                  accessibilityRole="button"
+                  key={option.value}
+                  onPress={() => setNewAreaType(option.value)}
+                  style={[
+                    styles.smallChoice,
+                    newAreaType === option.value && styles.smallChoiceSelected,
+                  ]}
+                >
+                  <Text style={styles.smallChoiceText}>{option.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {newAreaType === 'entertainment' ? (
+              <View style={styles.ratioRow}>
+                <Text style={styles.settingDescription}>Focus offset</Text>
+                <TextInput
+                  accessibilityLabel="New activity focus offset ratio"
+                  keyboardType="decimal-pad"
+                  onChangeText={(value) => setNewAreaRatio(Math.max(0.1, Number(value) || 1))}
+                  style={styles.ratioInput}
+                  value={String(newAreaRatio)}
+                />
+                <Text style={styles.settingDescription}>focus hours per entertainment hour</Text>
+              </View>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               onPress={addActivity}
@@ -857,6 +932,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.xs,
+  },
+  ratioRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  ratioInput: {
+    ...typography.body,
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    color: colors.text,
+    minWidth: 58,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    textAlign: 'center',
   },
   smallChoice: {
     backgroundColor: colors.surfaceRaised,

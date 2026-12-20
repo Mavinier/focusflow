@@ -39,6 +39,9 @@ export type WeekPlanActual = {
   label: string
   targetMinutes: number
   actualMinutes: number
+  entertainmentMinutes: number
+  offsetMinutes: number
+  requiredFocusMinutes: number
   met: boolean
 }
 
@@ -88,6 +91,10 @@ export function sliceSessions(sessions: FocusSessionRow[], from: string, to: str
   return sessions.filter((session) => session.activityDate >= from && session.activityDate <= to)
 }
 
+export function isFocusSession(session: FocusSessionRow) {
+  return session.activityType !== 'entertainment'
+}
+
 export function countDaysInRange(from: string, to: string) {
   const start = new Date(`${from}T12:00:00`)
   const end = new Date(`${to}T12:00:00`)
@@ -99,6 +106,7 @@ export function sessionsToDayData(sessions: FocusSessionRow[], notes: DailyNoteR
   const records: DayData = {}
 
   for (const session of sessions) {
+    if (!isFocusSession(session)) continue
     const record = records[session.activityDate] ?? {
       date: session.activityDate,
       totalMinutes: 0,
@@ -117,6 +125,8 @@ export function sessionsToDayData(sessions: FocusSessionRow[], notes: DailyNoteR
         duration: session.durationMinutes,
         color: session.color,
         icon: 'notes',
+        activityType: 'focus',
+        offsetRatio: 1,
       })
     }
 
@@ -127,7 +137,9 @@ export function sessionsToDayData(sessions: FocusSessionRow[], notes: DailyNoteR
 }
 
 export function totalMinutes(sessions: FocusSessionRow[]) {
-  return sessions.reduce((total, session) => total + session.durationMinutes, 0)
+  return sessions
+    .filter(isFocusSession)
+    .reduce((total, session) => total + session.durationMinutes, 0)
 }
 
 export function buildTrend(
@@ -137,7 +149,7 @@ export function buildTrend(
 ): TrendPoint[] {
   const totals = new Map<string, number>()
 
-  for (const session of sessions) {
+  for (const session of sessions.filter(isFocusSession)) {
     totals.set(session.activityDate, (totals.get(session.activityDate) ?? 0) + session.durationMinutes)
   }
 
@@ -198,7 +210,7 @@ export function buildTrend(
 export function topDays(sessions: FocusSessionRow[], limit = 5): RankedDay[] {
   const totals = new Map<string, number>()
 
-  for (const session of sessions) {
+  for (const session of sessions.filter(isFocusSession)) {
     totals.set(session.activityDate, (totals.get(session.activityDate) ?? 0) + session.durationMinutes)
   }
 
@@ -215,7 +227,7 @@ export function topDays(sessions: FocusSessionRow[], limit = 5): RankedDay[] {
 export function hourHistogram(sessions: FocusSessionRow[]): HourBucket[] {
   const buckets = new Map<number, number>()
 
-  for (const session of sessions) {
+  for (const session of sessions.filter(isFocusSession)) {
     const hour = parseStartHour(session.startedAt)
     if (hour === null) continue
     buckets.set(hour, (buckets.get(hour) ?? 0) + session.durationMinutes)
@@ -241,7 +253,7 @@ export function hourHistogram(sessions: FocusSessionRow[]): HourBucket[] {
 export function weekdayDistribution(sessions: FocusSessionRow[]): WeekdayTotal[] {
   const totals = Array.from({ length: 7 }, () => 0)
 
-  for (const session of sessions) {
+  for (const session of sessions.filter(isFocusSession)) {
     totals[getWeekdayIndex(session.activityDate)] += session.durationMinutes
   }
 
@@ -264,7 +276,7 @@ export function weekdayBaseline(
     dayCounts[getWeekdayIndex(date)] += 1
   }
 
-  for (const session of sessions) {
+  for (const session of sessions.filter(isFocusSession)) {
     if (session.activityDate < from || session.activityDate > to) continue
     totals[getWeekdayIndex(session.activityDate)] += session.durationMinutes
   }
@@ -290,17 +302,37 @@ export function plannedVsActual(
 
   while (cursor <= to) {
     const weekEnd = getWeekEnd(cursor)
-    const actualMinutes = sessions
-      .filter((session) => session.activityDate >= cursor && session.activityDate <= weekEnd && session.activityDate <= to)
+    const weekSessions = sessions
+      .filter((session) =>
+        isFocusSession(session) &&
+        session.activityDate >= cursor &&
+        session.activityDate <= weekEnd &&
+        session.activityDate <= to,
+      )
+    const actualMinutes = weekSessions
       .reduce((total, session) => total + session.durationMinutes, 0)
+    const entertainmentSessions = sessions.filter((session) =>
+      !isFocusSession(session) &&
+      session.activityDate >= cursor &&
+      session.activityDate <= weekEnd &&
+      session.activityDate <= to,
+    )
+    const entertainmentMinutes = entertainmentSessions
+      .reduce((total, session) => total + session.durationMinutes, 0)
+    const offsetMinutes = Math.round(entertainmentSessions
+      .reduce((total, session) => total + session.durationMinutes * (session.offsetRatio ?? 1), 0))
     const targetMinutes = goalMap.get(cursor) ?? DEFAULT_WEEKLY_TARGET_MINUTES
+    const requiredFocusMinutes = targetMinutes + offsetMinutes
 
     points.push({
       weekStart: cursor,
       label: formatShortDate(cursor).replace(/, \d{4}$/, ''),
       targetMinutes,
       actualMinutes,
-      met: actualMinutes >= targetMinutes,
+      entertainmentMinutes,
+      offsetMinutes,
+      requiredFocusMinutes,
+      met: actualMinutes >= requiredFocusMinutes,
     })
 
     cursor = toDateKey(addDays(new Date(`${cursor}T12:00:00`), 7))
@@ -347,13 +379,13 @@ export function neglectedAreas(
   const yearTotals = new Map<string, { color: string; minutes: number }>()
   const periodTotals = new Map<string, number>()
 
-  for (const session of yearSessions) {
+  for (const session of yearSessions.filter(isFocusSession)) {
     const current = yearTotals.get(session.activityName) ?? { color: session.color, minutes: 0 }
     current.minutes += session.durationMinutes
     yearTotals.set(session.activityName, current)
   }
 
-  for (const session of periodSessions) {
+  for (const session of periodSessions.filter(isFocusSession)) {
     periodTotals.set(session.activityName, (periodTotals.get(session.activityName) ?? 0) + session.durationMinutes)
   }
 
@@ -370,6 +402,7 @@ export function neglectedAreas(
 
 export function longestSessions(sessions: FocusSessionRow[], limit = 5): LongSession[] {
   return [...sessions]
+    .filter(isFocusSession)
     .sort((first, second) => second.durationMinutes - first.durationMinutes)
     .slice(0, limit)
     .map((session) => ({
@@ -387,7 +420,7 @@ export function recentNotes(notes: DailyNoteRow[], sessions: FocusSessionRow[], 
     .filter((note) => note.note.trim())
     .map((note) => ({ date: note.activityDate, note: note.note.trim(), source: 'day' as const }))
 
-  for (const session of sessions) {
+  for (const session of sessions.filter(isFocusSession)) {
     if (!session.note?.trim()) continue
     collected.push({
       date: session.activityDate,

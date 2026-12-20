@@ -36,6 +36,9 @@ const initialWeeklyProgress: WeeklyGoalProgress = {
   weekStart: '',
   targetMinutes: 600,
   trackedMinutes: 0,
+  entertainmentMinutes: 0,
+  offsetMinutes: 0,
+  requiredFocusMinutes: 600,
   remainingMinutes: 600,
   progressPercent: 0,
 }

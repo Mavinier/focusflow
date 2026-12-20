@@ -15,6 +15,7 @@ import {
   getPeriodRange,
   goalCompletionRate,
   hourHistogram,
+  isFocusSession,
   longestSessions,
   mixFromSessions,
   neglectedAreas,
@@ -122,7 +123,14 @@ export default function InsightsScreen() {
     [currentStreak, longestStreak, longSessions, periodStreak, weeks],
   )
   const trackedMinutes = totalMinutes(periodSessions)
-  const activeDaysCount = new Set(periodSessions.map((session) => session.activityDate)).size
+  const focusPeriodSessions = periodSessions.filter(isFocusSession)
+  const entertainmentMinutes = periodSessions
+    .filter((session) => !isFocusSession(session))
+    .reduce((total, session) => total + session.durationMinutes, 0)
+  const offsetMinutes = periodSessions
+    .filter((session) => !isFocusSession(session))
+    .reduce((total, session) => total + session.durationMinutes * (session.offsetRatio ?? 1), 0)
+  const activeDaysCount = new Set(focusPeriodSessions.map((session) => session.activityDate)).size
   const dayCount = countDaysInRange(range.from, range.to)
   const activeRatio = Math.round((activeDaysCount / dayCount) * 1000) / 10
 
@@ -164,6 +172,7 @@ export default function InsightsScreen() {
 
       <View style={styles.summaryGrid}>
         <SummaryStat label="Time in period" value={formatDuration(trackedMinutes)} detail={`${formatShortDate(range.from)} – ${formatShortDate(range.to)}`} />
+        <SummaryStat label="Entertainment" value={formatDuration(entertainmentMinutes)} detail={`Adds ${formatDuration(offsetMinutes)} focus`} />
         <SummaryStat label="Active days" value={`${activeDaysCount} / ${dayCount}`} detail={`${activeRatio}% of days had focus`} />
         <SummaryStat label="Top activity" value={mix[0]?.name ?? '—'} detail={mix[0] ? formatDuration(mix[0].durationMinutes) : 'No activity yet'} />
         <SummaryStat label="Goal completion" value={`${goalCompletionRate(weeks)}%`} detail={`${weeks.filter((week) => week.met).length} of ${weeks.length} weeks met`} />
@@ -411,8 +420,8 @@ function BarChart({
   )
 }
 
-function PlanRow({ week }: { week: { actualMinutes: number; label: string; targetMinutes: number; met: boolean } }) {
-  const max = Math.max(week.actualMinutes, week.targetMinutes, 1)
+function PlanRow({ week }: { week: { actualMinutes: number; label: string; requiredFocusMinutes: number; met: boolean } }) {
+  const max = Math.max(week.actualMinutes, week.requiredFocusMinutes, 1)
   return (
     <View style={styles.planRow}>
       <View style={styles.planHeader}>
@@ -421,9 +430,9 @@ function PlanRow({ week }: { week: { actualMinutes: number; label: string; targe
       </View>
       <View style={styles.planTrack}>
         <View style={[styles.planActual, { width: `${(week.actualMinutes / max) * 100}%` }]} />
-        <View style={[styles.planTarget, { left: `${(week.targetMinutes / max) * 100}%` }]} />
+        <View style={[styles.planTarget, { left: `${(week.requiredFocusMinutes / max) * 100}%` }]} />
       </View>
-      <Text style={styles.planValue}>{formatDuration(week.actualMinutes)} / {formatDuration(week.targetMinutes)}</Text>
+      <Text style={styles.planValue}>{formatDuration(week.actualMinutes)} / {formatDuration(week.requiredFocusMinutes)}</Text>
     </View>
   )
 }

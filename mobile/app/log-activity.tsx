@@ -61,12 +61,20 @@ export default function LogActivityScreen() {
     setError(null)
 
     try {
+      const activity = activities.find((item) => item.id === activityId)
+      if (!activity) {
+        setError('Choose an activity area before saving.')
+        return
+      }
+
       repositories.focusSessions.create({
         activityId,
         activityDate,
-        startedAt: new Date(`${activityDate}T${startTime}:00`).toISOString(),
-        endedAt: new Date(`${activityDate}T${endTime}:00`).toISOString(),
+        startedAt: `${activityDate}T${startTime}:00`,
+        endedAt: `${activityDate}T${endTime}:00`,
         durationMinutes,
+        activityType: activity.activityType,
+        offsetRatio: activity.offsetRatio,
         note: note.trim() || null,
       })
       void refreshLocalReminders().catch(() => undefined)
@@ -101,7 +109,7 @@ export default function LogActivityScreen() {
 
   return (
     <AppScreen subtitle="Capture where your time went." title="Log activity">
-      <SurfaceCard title="New focus session">
+      <SurfaceCard title="New session">
         <FieldLabel label="Date" />
         <TextInput
           autoCapitalize="none"
@@ -183,7 +191,7 @@ export default function LogActivityScreen() {
         <TextInput
           multiline
           onChangeText={setNote}
-          placeholder="What did you learn or accomplish?"
+          placeholder="What did you learn, accomplish, or enjoy?"
           placeholderTextColor={colors.textSubtle}
           style={[styles.input, styles.noteInput]}
           textAlignVertical="top"

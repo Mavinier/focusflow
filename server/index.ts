@@ -16,7 +16,7 @@ import {
   serializeSettings,
 } from './utils/notifications'
 import { ACTIVITY_COLOR_PALETTE } from '../src/data/activityColors'
-import type { ActivityIconName, DayData } from '../src/types/tracker'
+import type { ActivityIconName, ActivityType, DayData } from '../src/types/tracker'
 
 const app = express()
 const port = Number(process.env.PORT ?? 3001)
@@ -60,13 +60,13 @@ function calculateSessionTiming(
       return { error: 'endTime must be later than startTime' }
     }
 
-    const startedAt = new Date(`${activityDate}T${startTime}:00`)
-    const endedAt = new Date(`${activityDate}T${endTime}:00`)
-
     return {
       durationMinutes: endMinutes - startMinutes,
-      startedAt: startedAt.toISOString(),
-      endedAt: endedAt.toISOString(),
+      // Session times are wall-clock values for the activity date. Keeping
+      // them timezone-free prevents the API host timezone from shifting the
+      // hour shown in Insights.
+      startedAt: `${activityDate}T${startTime}:00`,
+      endedAt: `${activityDate}T${endTime}:00`,
     }
   }
 
@@ -98,6 +98,14 @@ function getNextActivityColor() {
   return ACTIVITY_COLOR_PALETTE[activityCount % ACTIVITY_COLOR_PALETTE.length]
 }
 
+function isActivityType(value: unknown): value is ActivityType {
+  return value === 'focus' || value === 'entertainment'
+}
+
+function isValidOffsetRatio(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
 function serializeActivity(activity: typeof activities.$inferSelect) {
   return {
     ...activity,
@@ -121,7 +129,11 @@ function getWeeklyProgress(dateKey: string) {
     .where(eq(weeklyGoals.weekStart, weekStart))
     .get()
   const sessionRows = db
-    .select({ duration: focusSessions.durationMinutes })
+    .select({
+      duration: focusSessions.durationMinutes,
+      activityType: focusSessions.activityType,
+      offsetRatio: focusSessions.offsetRatio,
+    })
     .from(focusSessions)
     .where(
       and(
@@ -131,16 +143,34 @@ function getWeeklyProgress(dateKey: string) {
     )
     .all()
   const targetMinutes = goal?.targetMinutes ?? DEFAULT_WEEKLY_TARGET_MINUTES
-  const trackedMinutes = sessionRows.reduce((total, row) => total + row.duration, 0)
-  const remainingMinutes = targetMinutes - trackedMinutes
+  const trackedMinutes = sessionRows.reduce(
+    (total, row) => row.activityType === 'focus' ? total + row.duration : total,
+    0,
+  )
+  const entertainmentMinutes = sessionRows.reduce(
+    (total, row) => row.activityType === 'entertainment' ? total + row.duration : total,
+    0,
+  )
+  const offsetMinutes = Math.round(sessionRows.reduce(
+    (total, row) =>
+      row.activityType === 'entertainment'
+        ? total + row.duration * row.offsetRatio
+        : total,
+    0,
+  ))
+  const requiredFocusMinutes = targetMinutes + offsetMinutes
+  const remainingMinutes = Math.max(requiredFocusMinutes - trackedMinutes, 0)
 
   return {
     weekStart,
     targetMinutes,
     trackedMinutes,
+    entertainmentMinutes,
+    offsetMinutes,
+    requiredFocusMinutes,
     remainingMinutes,
-    progressPercent: targetMinutes
-      ? Math.round((trackedMinutes / targetMinutes) * 1000) / 10
+    progressPercent: requiredFocusMinutes
+      ? Math.round((trackedMinutes / requiredFocusMinutes) * 1000) / 10
       : 0,
   }
 }
@@ -268,6 +298,22 @@ app.patch('/api/activities/:id', (request, response) => {
       return
     }
     updates.isActive = body.isActive ? 1 : 0
+  }
+
+  if (body.activityType !== undefined) {
+    if (!isActivityType(body.activityType)) {
+      response.status(400).json({ error: 'activityType must be focus or entertainment' })
+      return
+    }
+    updates.activityType = body.activityType
+  }
+
+  if (body.offsetRatio !== undefined) {
+    if (!isValidOffsetRatio(body.offsetRatio)) {
+      response.status(400).json({ error: 'offsetRatio must be a positive number' })
+      return
+    }
+    updates.offsetRatio = body.offsetRatio
   }
 
   if (!Object.keys(updates).length) {
@@ -458,6 +504,8 @@ app.get('/api/sessions', (request, response) => {
       durationMinutes: focusSessions.durationMinutes,
       startedAt: focusSessions.startedAt,
       endedAt: focusSessions.endedAt,
+      activityType: focusSessions.activityType,
+      offsetRatio: focusSessions.offsetRatio,
       note: focusSessions.note,
     })
     .from(focusSessions)
@@ -530,6 +578,8 @@ app.get('/api/dashboard', (request, response) => {
     .select({
       date: focusSessions.activityDate,
       duration: focusSessions.durationMinutes,
+      activityType: focusSessions.activityType,
+      offsetRatio: focusSessions.offsetRatio,
       activityName: activities.name,
       color: activities.color,
       icon: activities.icon,
@@ -540,6 +590,7 @@ app.get('/api/dashboard', (request, response) => {
       and(
         gte(focusSessions.activityDate, from),
         lte(focusSessions.activityDate, to),
+        eq(focusSessions.activityType, 'focus'),
       ),
     )
     .orderBy(asc(focusSessions.activityDate), asc(focusSessions.id))
@@ -579,6 +630,8 @@ app.get('/api/dashboard', (request, response) => {
         duration: row.duration,
         color: row.color,
         icon: row.icon as ActivityIconName,
+        activityType: 'focus',
+        offsetRatio: 1,
       })
     }
 
@@ -596,9 +649,20 @@ app.post('/api/focus-sessions', (request, response) => {
     durationMinutes,
     endTime,
     icon = 'notes',
+    activityType,
+    offsetRatio,
     note,
     startTime,
   } = request.body as Record<string, unknown>
+
+  if (activityType !== undefined && !isActivityType(activityType)) {
+    response.status(400).json({ error: 'activityType must be focus or entertainment' })
+    return
+  }
+  if (offsetRatio !== undefined && !isValidOffsetRatio(offsetRatio)) {
+    response.status(400).json({ error: 'offsetRatio must be a positive number' })
+    return
+  }
 
   if (
     typeof activityDate !== 'string' ||
@@ -635,6 +699,8 @@ app.post('/api/focus-sessions', (request, response) => {
         name: activityName.trim(),
         color: typeof color === 'string' ? color : getNextActivityColor(),
         icon: typeof icon === 'string' ? icon : 'notes',
+        activityType: activityType ?? 'focus',
+        offsetRatio: offsetRatio ?? 1,
       })
       .returning()
       .get()
@@ -647,6 +713,8 @@ app.post('/api/focus-sessions', (request, response) => {
       startedAt: timing.startedAt,
       endedAt: timing.endedAt,
       durationMinutes: timing.durationMinutes,
+      activityType: activity.activityType,
+      offsetRatio: activity.offsetRatio,
       note: typeof note === 'string' ? note : null,
     })
     .returning()

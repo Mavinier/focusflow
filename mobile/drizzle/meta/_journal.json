@@ -15,6 +15,13 @@
       "when": 1793640663857,
       "tag": "0001_archive_activity_areas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797772929530,
+      "tag": "0002_cool_loners",
+      "breakpoints": true
     }
   ]
 }

@@ -7,26 +7,26 @@ export const WEEKDAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
 
 const activityTemplates: Activity[][] = [
   [
-    { name: 'Java', duration: 125, color: ACTIVITY_COLORS.java, icon: 'code' },
-    { name: 'SQL', duration: 80, color: ACTIVITY_COLORS.sql, icon: 'database' },
+    { name: 'Java', duration: 125, color: ACTIVITY_COLORS.java, icon: 'code', activityType: 'focus', offsetRatio: 1 },
+    { name: 'SQL', duration: 80, color: ACTIVITY_COLORS.sql, icon: 'database', activityType: 'focus', offsetRatio: 1 },
   ],
   [
-    { name: 'Product work', duration: 160, color: ACTIVITY_COLORS.work, icon: 'work' },
-    { name: 'Reading', duration: 45, color: ACTIVITY_COLORS.reading, icon: 'book' },
+    { name: 'Product work', duration: 160, color: ACTIVITY_COLORS.work, icon: 'work', activityType: 'focus', offsetRatio: 1 },
+    { name: 'Reading', duration: 45, color: ACTIVITY_COLORS.reading, icon: 'book', activityType: 'focus', offsetRatio: 1 },
   ],
   [
-    { name: 'NoSQL', duration: 90, color: ACTIVITY_COLORS.nosql, icon: 'database' },
-    { name: 'Java', duration: 70, color: ACTIVITY_COLORS.java, icon: 'code' },
-    { name: 'Notes & review', duration: 35, color: ACTIVITY_COLORS.notes, icon: 'notes' },
+    { name: 'NoSQL', duration: 90, color: ACTIVITY_COLORS.nosql, icon: 'database', activityType: 'focus', offsetRatio: 1 },
+    { name: 'Java', duration: 70, color: ACTIVITY_COLORS.java, icon: 'code', activityType: 'focus', offsetRatio: 1 },
+    { name: 'Notes & review', duration: 35, color: ACTIVITY_COLORS.notes, icon: 'notes', activityType: 'focus', offsetRatio: 1 },
   ],
 ]
 
 const sampleActivities: Activity[] = [
-  { name: 'Java', duration: 150, color: ACTIVITY_COLORS.java, icon: 'code' },
-  { name: 'SQL', duration: 110, color: ACTIVITY_COLORS.sql, icon: 'database' },
-  { name: 'NoSQL', duration: 80, color: ACTIVITY_COLORS.nosql, icon: 'database' },
-  { name: 'Project work', duration: 120, color: ACTIVITY_COLORS.work, icon: 'work' },
-  { name: 'Reading', duration: 60, color: ACTIVITY_COLORS.reading, icon: 'book' },
+  { name: 'Java', duration: 150, color: ACTIVITY_COLORS.java, icon: 'code', activityType: 'focus', offsetRatio: 1 },
+  { name: 'SQL', duration: 110, color: ACTIVITY_COLORS.sql, icon: 'database', activityType: 'focus', offsetRatio: 1 },
+  { name: 'NoSQL', duration: 80, color: ACTIVITY_COLORS.nosql, icon: 'database', activityType: 'focus', offsetRatio: 1 },
+  { name: 'Project work', duration: 120, color: ACTIVITY_COLORS.work, icon: 'work', activityType: 'focus', offsetRatio: 1 },
+  { name: 'Reading', duration: 60, color: ACTIVITY_COLORS.reading, icon: 'book', activityType: 'focus', offsetRatio: 1 },
 ]
 
 const sampleNotes = [
