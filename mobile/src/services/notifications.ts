@@ -80,6 +80,7 @@ export async function refreshLocalReminders(): Promise<ReminderSyncResult> {
       sessions,
       repositories.weeklyGoals.getByWeekStart(getWeekStart(today))?.targetMinutes
         ?? settings.defaultWeeklyTargetMinutes,
+      settings.weeklyEntertainmentAllowanceMinutes,
     )
 
     if (weeklyProgress.remainingMinutes > 0) {

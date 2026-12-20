@@ -78,16 +78,44 @@ test('adds weighted entertainment time without counting it as focus', () => {
         startedAt: null,
         endedAt: null,
         activityType: 'entertainment',
-        offsetRatio: 3,
+        offsetRatio: 0.75,
         note: null,
       },
     ],
     600,
+    0,
   )
 
   equal(progress.trackedMinutes, 120)
   equal(progress.entertainmentMinutes, 60)
-  equal(progress.offsetMinutes, 180)
-  equal(progress.requiredFocusMinutes, 780)
-  equal(progress.remainingMinutes, 660)
+  equal(progress.offsetMinutes, 45)
+  equal(progress.requiredFocusMinutes, 645)
+  equal(progress.remainingMinutes, 525)
+})
+
+test('includes normal entertainment and offsets only excess time', () => {
+  const progress = calculateWeeklyGoalProgress(
+    '2026-01-07',
+    [
+      ...sessions,
+      {
+        activityDate: '2026-01-06',
+        activityName: 'Gaming',
+        color: '#c2a6ff',
+        durationMinutes: 120,
+        startedAt: '2026-01-06T20:00:00',
+        endedAt: '2026-01-06T22:00:00',
+        activityType: 'entertainment',
+        offsetRatio: 1,
+        note: null,
+      },
+    ],
+    600,
+    60,
+  )
+
+  equal(progress.entertainmentMinutes, 120)
+  equal(progress.entertainmentAllowanceMinutes, 60)
+  equal(progress.offsetMinutes, 60)
+  equal(progress.requiredFocusMinutes, 660)
 })

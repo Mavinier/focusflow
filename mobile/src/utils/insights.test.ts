@@ -113,6 +113,9 @@ test('excludes entertainment sessions from focus metrics', () => {
   equal(totalMinutes(combined), totalMinutes(sessions))
   equal(sessionsToDayData(combined)['2026-01-05']?.totalMinutes, 90)
   equal(hourHistogram(combined).find((bucket) => bucket.hour === 18)?.minutes, 0)
+  const trend = buildTrend(combined, 'week', '2026-01-08')
+  equal(trend[0]?.minutes, 90)
+  equal(trend[0]?.notFocusedMinutes, 120)
 })
 
 test('deduplicates notes and creates bounded highlights', () => {

@@ -24,6 +24,12 @@ const migrations = {
         tag: '0002_cool_loners',
         breakpoints: true,
       },
+      {
+        idx: 3,
+        when: 1797779946933,
+        tag: '0003_sloppy_nextwave',
+        breakpoints: true,
+      },
     ],
   },
   migrations: {
@@ -90,6 +96,7 @@ CREATE UNIQUE INDEX \`weekly_goals_week_start_idx\` ON \`weekly_goals\` (\`week_
 ALTER TABLE \`activities\` ADD \`offset_ratio\` real DEFAULT 1 NOT NULL;--> statement-breakpoint
 ALTER TABLE \`focus_sessions\` ADD \`activity_type\` text DEFAULT 'focus' NOT NULL;--> statement-breakpoint
 ALTER TABLE \`focus_sessions\` ADD \`offset_ratio\` real DEFAULT 1 NOT NULL;`,
+    m0003: `ALTER TABLE \`app_settings\` ADD \`weekly_entertainment_allowance_minutes\` integer DEFAULT 420 NOT NULL;`,
   },
 }
 

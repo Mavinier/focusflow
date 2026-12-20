@@ -141,7 +141,7 @@ function ActivityAreaRow({
             onChangeText={(value) => onChange(
               activity.id,
               'offsetRatio',
-              Math.max(0.1, Number(value) || 1),
+              Math.max(0.01, Number(value) || 1),
             )}
             style={styles.ratioInput}
             value={String(activity.offsetRatio)}
@@ -212,7 +212,7 @@ export default function SettingsScreen() {
   const [scheduledReminderCount, setScheduledReminderCount] = useState(0)
   const [isSaving, setIsSaving] = useState(false)
   const [isDataBusy, setIsDataBusy] = useState(false)
-  const [isActivityAreasExpanded, setIsActivityAreasExpanded] = useState(true)
+  const [isActivityAreasExpanded, setIsActivityAreasExpanded] = useState(false)
 
   useFocusEffect(
     useCallback(() => {
@@ -252,6 +252,10 @@ export default function SettingsScreen() {
         defaultWeeklyTargetMinutes: Math.min(
           10080,
           Math.max(30, settings.defaultWeeklyTargetMinutes),
+        ),
+        weeklyEntertainmentAllowanceMinutes: Math.min(
+          10080,
+          Math.max(0, settings.weeklyEntertainmentAllowanceMinutes),
         ),
         weekStartsOn: settings.weekStartsOn,
         theme: settings.theme,
@@ -526,6 +530,19 @@ export default function SettingsScreen() {
             style={styles.input}
             value={String(settings.defaultWeeklyTargetMinutes)}
           />
+          <Text style={styles.fieldLabel}>Included weekly entertainment (hours)</Text>
+          <TextInput
+            keyboardType="decimal-pad"
+            onChangeText={(value) => updateSetting(
+              'weeklyEntertainmentAllowanceMinutes',
+              Math.min(10080, Math.max(0, Math.round((Number(value) || 0) * 60))),
+            )}
+            style={styles.input}
+            value={String(settings.weeklyEntertainmentAllowanceMinutes / 60)}
+          />
+          <Text style={styles.settingDescription}>
+            Entertainment within this allowance does not increase the focus requirement.
+          </Text>
           <SettingRow
             description="Allow optional reminders from FocusFlow."
             label="Local notifications"
@@ -604,6 +621,7 @@ export default function SettingsScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: isActivityAreasExpanded }}
+          accessibilityHint="Expand or collapse the activity area list"
           onPress={() => setIsActivityAreasExpanded((expanded) => !expanded)}
           style={({ pressed }) => [styles.activityAreasToggle, pressed && styles.pressed]}
         >
@@ -661,7 +679,7 @@ export default function SettingsScreen() {
                 <TextInput
                   accessibilityLabel="New activity focus offset ratio"
                   keyboardType="decimal-pad"
-                  onChangeText={(value) => setNewAreaRatio(Math.max(0.1, Number(value) || 1))}
+                  onChangeText={(value) => setNewAreaRatio(Math.max(0.01, Number(value) || 1))}
                   style={styles.ratioInput}
                   value={String(newAreaRatio)}
                 />

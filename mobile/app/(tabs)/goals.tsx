@@ -10,6 +10,7 @@ import type { FocusSessionRow, WeeklyGoalRow } from '../../src/types/analytics'
 import { colors, radii, spacing, typography } from '../../src/theme/tokens'
 import {
   calculateWeeklyGoalProgress,
+  DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
   goalCompletionRate,
   plannedVsActual,
   type WeekPlanActual,
@@ -24,6 +25,9 @@ export default function GoalsScreen() {
   const [sessions, setSessions] = useState<FocusSessionRow[]>([])
   const [goals, setGoals] = useState<WeeklyGoalRow[]>([])
   const [defaultTarget, setDefaultTarget] = useState(600)
+  const [entertainmentAllowanceMinutes, setEntertainmentAllowanceMinutes] = useState(
+    DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+  )
   const [targetInput, setTargetInput] = useState('600')
   const [isEditing, setIsEditing] = useState(false)
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false)
@@ -43,6 +47,10 @@ export default function GoalsScreen() {
         setSessions(repositories.focusSessions.listWithActivities())
         setGoals(weeklyGoals)
         setDefaultTarget(settings?.defaultWeeklyTargetMinutes ?? 600)
+        setEntertainmentAllowanceMinutes(
+          settings?.weeklyEntertainmentAllowanceMinutes
+            ?? DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+        )
         setTargetInput(String(target))
         setError(null)
       } catch (loadError: unknown) {
@@ -56,16 +64,28 @@ export default function GoalsScreen() {
   const currentTarget = goals.find((goal) => goal.weekStart === currentWeekStart)?.targetMinutes
     ?? defaultTarget
   const weeklyProgress = useMemo(
-    () => calculateWeeklyGoalProgress(today, sessions, currentTarget),
-    [currentTarget, sessions, today],
+    () => calculateWeeklyGoalProgress(
+      today,
+      sessions,
+      currentTarget,
+      entertainmentAllowanceMinutes,
+    ),
+    [currentTarget, entertainmentAllowanceMinutes, sessions, today],
   )
   const yearSessions = useMemo(
     () => sessions.filter((session) => session.activityDate >= `${selectedYear}-01-01` && session.activityDate <= today),
     [selectedYear, sessions, today],
   )
   const weeks = useMemo(
-    () => plannedVsActual(yearSessions, goals, `${selectedYear}-01-01`, today, defaultTarget),
-    [defaultTarget, goals, selectedYear, today, yearSessions],
+    () => plannedVsActual(
+      yearSessions,
+      goals,
+      `${selectedYear}-01-01`,
+      today,
+      defaultTarget,
+      entertainmentAllowanceMinutes,
+    ),
+    [defaultTarget, entertainmentAllowanceMinutes, goals, selectedYear, today, yearSessions],
   )
   const trackedMinutes = totalMinutes(yearSessions)
   const plannedMinutes = weeks.reduce((total, week) => total + week.requiredFocusMinutes, 0)
@@ -102,7 +122,11 @@ export default function GoalsScreen() {
 
       <View style={styles.summaryGrid}>
         <SummaryStat label="Required focus this week" value={formatDuration(weeklyProgress.requiredFocusMinutes)} detail={`${formatDuration(weeklyProgress.trackedMinutes)} focused`} />
-        <SummaryStat label="Entertainment logged" value={formatDuration(weeklyProgress.entertainmentMinutes)} detail={`Adds ${formatDuration(weeklyProgress.offsetMinutes)} focus`} />
+        <SummaryStat
+          label="Entertainment logged"
+          value={formatDuration(weeklyProgress.entertainmentMinutes)}
+          detail={`${formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} included · +${formatDuration(weeklyProgress.offsetMinutes)} offset`}
+        />
         <SummaryStat label={`Tracked in ${selectedYear}`} value={formatDuration(trackedMinutes)} detail={`${activeWeeks} active weeks`} />
         <SummaryStat label="Goals reached" value={`${completedWeeks} / ${weeks.length}`} detail={`${completion}% of weekly targets met`} />
         <SummaryStat label="Planned focus" value={formatDuration(plannedMinutes)} detail="Across the selected year" />
@@ -130,7 +154,7 @@ export default function GoalsScreen() {
             : 'Focus requirement met'}
         </Text>
         <Text style={styles.goalOffset}>
-          Base target {formatDuration(weeklyProgress.targetMinutes)} · entertainment adds {formatDuration(weeklyProgress.offsetMinutes)}
+          Base target {formatDuration(weeklyProgress.targetMinutes)} · {formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} entertainment included · +{formatDuration(weeklyProgress.offsetMinutes)} offset
         </Text>
       </SurfaceCard>
 

@@ -48,6 +48,7 @@ test('parses a web-compatible backup and fills optional notifications', () => {
   })
 
   assert.equal(backup.settings?.displayName, 'FocusFlow')
+  assert.equal(backup.settings?.weeklyEntertainmentAllowanceMinutes, 420)
   assert.equal(backup.activities[0]?.name, 'Reading')
   assert.equal(backup.focusSessions[0]?.durationMinutes, 60)
   assert.equal(backup.weeklyGoals[0]?.targetMinutes, 600)

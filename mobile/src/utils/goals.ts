@@ -8,6 +8,7 @@ import {
 } from './tracker'
 
 export const DEFAULT_WEEKLY_TARGET_MINUTES = 10 * 60
+export const DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES = 7 * 60
 
 export type WeekPlanActual = {
   weekStart: string
@@ -20,11 +21,37 @@ export type WeekPlanActual = {
   met: boolean
 }
 
+function calculateEntertainmentOffsetMinutes(
+  sessions: FocusSessionRow[],
+  allowanceMinutes: number,
+) {
+  let remainingAllowance = Math.max(0, allowanceMinutes)
+  let offsetMinutes = 0
+
+  const entertainmentSessions = sessions
+    .filter((session) => session.activityType === 'entertainment')
+    .slice()
+    .sort((first, second) => (
+      `${first.activityDate}T${first.startedAt ?? ''}`.localeCompare(
+        `${second.activityDate}T${second.startedAt ?? ''}`,
+      )
+    ))
+
+  for (const session of entertainmentSessions) {
+    const includedMinutes = Math.min(remainingAllowance, session.durationMinutes)
+    remainingAllowance = Math.max(0, remainingAllowance - session.durationMinutes)
+    offsetMinutes += (session.durationMinutes - includedMinutes) * (session.offsetRatio ?? 1)
+  }
+
+  return Math.round(offsetMinutes)
+}
+
 export type WeeklyGoalProgress = {
   weekStart: string
   targetMinutes: number
   trackedMinutes: number
   entertainmentMinutes: number
+  entertainmentAllowanceMinutes: number
   offsetMinutes: number
   requiredFocusMinutes: number
   remainingMinutes: number
@@ -37,6 +64,7 @@ export function plannedVsActual(
   from: string,
   to: string,
   defaultTargetMinutes = DEFAULT_WEEKLY_TARGET_MINUTES,
+  weeklyEntertainmentAllowanceMinutes = DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
 ): WeekPlanActual[] {
   const goalMap = new Map(goals.map((goal) => [goal.weekStart, goal.targetMinutes]))
   const firstWeek = getWeekStart(from)
@@ -58,9 +86,10 @@ export function plannedVsActual(
     const entertainmentMinutes = weekSessions
       .filter((session) => session.activityType === 'entertainment')
       .reduce((total, session) => total + session.durationMinutes, 0)
-    const offsetMinutes = Math.round(weekSessions
-      .filter((session) => session.activityType === 'entertainment')
-      .reduce((total, session) => total + session.durationMinutes * (session.offsetRatio ?? 1), 0))
+    const offsetMinutes = calculateEntertainmentOffsetMinutes(
+      weekSessions,
+      weeklyEntertainmentAllowanceMinutes,
+    )
     const targetMinutes = goalMap.get(cursor) ?? defaultTargetMinutes
     const requiredFocusMinutes = targetMinutes + offsetMinutes
 
@@ -91,6 +120,7 @@ export function calculateWeeklyGoalProgress(
   date: string,
   sessions: FocusSessionRow[],
   targetMinutes: number,
+  weeklyEntertainmentAllowanceMinutes = DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
 ): WeeklyGoalProgress {
   const weekStart = getWeekStart(date)
   const weekEnd = getWeekEnd(weekStart)
@@ -105,9 +135,10 @@ export function calculateWeeklyGoalProgress(
   const entertainmentMinutes = weekSessions
     .filter((session) => session.activityType === 'entertainment')
     .reduce((total, session) => total + session.durationMinutes, 0)
-  const offsetMinutes = Math.round(weekSessions
-    .filter((session) => session.activityType === 'entertainment')
-    .reduce((total, session) => total + session.durationMinutes * (session.offsetRatio ?? 1), 0))
+  const offsetMinutes = calculateEntertainmentOffsetMinutes(
+    weekSessions,
+    weeklyEntertainmentAllowanceMinutes,
+  )
   const requiredFocusMinutes = targetMinutes + offsetMinutes
   const remainingMinutes = Math.max(requiredFocusMinutes - trackedMinutes, 0)
 
@@ -116,6 +147,7 @@ export function calculateWeeklyGoalProgress(
     targetMinutes,
     trackedMinutes,
     entertainmentMinutes,
+    entertainmentAllowanceMinutes: weeklyEntertainmentAllowanceMinutes,
     offsetMinutes,
     requiredFocusMinutes,
     remainingMinutes,

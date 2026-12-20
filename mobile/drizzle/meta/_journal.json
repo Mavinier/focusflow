@@ -22,6 +22,13 @@
       "when": 1797772929530,
       "tag": "0002_cool_loners",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797779946933,
+      "tag": "0003_sloppy_nextwave",
+      "breakpoints": true
     }
   ]
 }

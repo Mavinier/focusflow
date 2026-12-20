@@ -33,6 +33,7 @@ export type TrendPoint = {
   key: string
   label: string
   minutes: number
+  notFocusedMinutes?: number
   detail?: string
   tooltipTitle?: string
 }
@@ -180,11 +181,13 @@ export function buildTrend(
   today: string,
 ): TrendPoint[] {
   const totals = new Map<string, number>()
+  const notFocusedTotals = new Map<string, number>()
 
-  for (const session of sessions.filter(isFocusSession)) {
-    totals.set(
+  for (const session of sessions) {
+    const target = isFocusSession(session) ? totals : notFocusedTotals
+    target.set(
       session.activityDate,
-      (totals.get(session.activityDate) ?? 0) + session.durationMinutes,
+      (target.get(session.activityDate) ?? 0) + session.durationMinutes,
     )
   }
 
@@ -196,6 +199,7 @@ export function buildTrend(
         parseDateKey(date),
       ),
       minutes: date <= today ? (totals.get(date) ?? 0) : 0,
+      notFocusedMinutes: date <= today ? (notFocusedTotals.get(date) ?? 0) : 0,
       detail: formatShortDate(date),
     }))
   }
@@ -213,11 +217,15 @@ export function buildTrend(
       const minutes = enumerateDates(rangeStart, rangeEnd)
         .filter((date) => date <= today)
         .reduce((total, date) => total + (totals.get(date) ?? 0), 0)
+      const notFocusedMinutes = enumerateDates(rangeStart, rangeEnd)
+        .filter((date) => date <= today)
+        .reduce((total, date) => total + (notFocusedTotals.get(date) ?? 0), 0)
 
       points.push({
         key: cursor,
         label: formatShortDate(rangeStart).replace(/, \d{4}$/, ''),
         minutes,
+        notFocusedMinutes,
         tooltipTitle: `${formatShortDate(rangeStart).replace(/, \d{4}$/, '')} – ${formatShortDate(rangeEnd).replace(/, \d{4}$/, '')}`,
       })
       cursor = toDateKey(addDays(parseDateKey(cursor), 7))
@@ -235,11 +243,15 @@ export function buildTrend(
     const minutes = Array.from(totals.entries())
       .filter(([date]) => date.startsWith(prefix) && date <= today)
       .reduce((total, [, value]) => total + value, 0)
+    const notFocusedMinutes = Array.from(notFocusedTotals.entries())
+      .filter(([date]) => date.startsWith(prefix) && date <= today)
+      .reduce((total, [, value]) => total + value, 0)
 
     return {
       key: prefix,
       label: MONTH_LABELS[index] ?? '',
       minutes,
+      notFocusedMinutes,
     }
   })
 }
@@ -461,11 +473,12 @@ export function buildHighlights(
   }
 
   if (latestWeek) {
+    const requiredFocusMinutes = latestWeek.requiredFocusMinutes ?? latestWeek.targetMinutes
     highlights.push({
       title: latestWeek.met ? 'Weekly goal hit' : 'Weekly goal in progress',
       detail: latestWeek.met
-        ? `Reached the ${formatMinutes(latestWeek.targetMinutes)} target`
-        : `${formatMinutes(latestWeek.actualMinutes)} of ${formatMinutes(latestWeek.targetMinutes)}`,
+        ? `Reached the ${formatMinutes(requiredFocusMinutes)} required focus`
+        : `${formatMinutes(latestWeek.actualMinutes)} of ${formatMinutes(requiredFocusMinutes)} required focus`,
     })
   }
 

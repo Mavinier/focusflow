@@ -4,11 +4,13 @@ import type { AppDatabase } from './database'
 import { activities, appSettings, weeklyGoals } from './schema'
 
 export const DEFAULT_WEEKLY_TARGET_MINUTES = 10 * 60
+export const DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES = 7 * 60
 
 export const DEFAULT_APP_SETTINGS = {
   id: 1,
   displayName: 'Marlon Moura',
   defaultWeeklyTargetMinutes: DEFAULT_WEEKLY_TARGET_MINUTES,
+  weeklyEntertainmentAllowanceMinutes: DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
   weekStartsOn: 1,
   theme: 'dark',
   notificationsEnabled: 1,

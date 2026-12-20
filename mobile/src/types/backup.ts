@@ -6,6 +6,7 @@ import type {
   Notification,
   WeeklyGoal,
 } from '../db/schema'
+import { DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES } from '../db/defaults'
 
 export type FocusFlowBackup = {
   exportedAt: string
@@ -52,6 +53,14 @@ function parseSettings(value: unknown): AppSettings {
       value.defaultWeeklyTargetMinutes,
       'settings.defaultWeeklyTargetMinutes',
     ),
+    weeklyEntertainmentAllowanceMinutes: value.weeklyEntertainmentAllowanceMinutes === undefined
+      ? DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES
+      : integerInRange(
+        value.weeklyEntertainmentAllowanceMinutes,
+        0,
+        10080,
+        'settings.weeklyEntertainmentAllowanceMinutes',
+      ),
     weekStartsOn: integerInRange(value.weekStartsOn, 0, 6, 'settings.weekStartsOn'),
     theme: nonEmptyString(value.theme, 'settings.theme'),
     notificationsEnabled: booleanInteger(value.notificationsEnabled, 'settings.notificationsEnabled'),
