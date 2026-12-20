@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useFocusEffect } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import * as DocumentPicker from 'expo-document-picker'
 import * as FileSystem from 'expo-file-system/legacy'
@@ -535,6 +535,23 @@ export default function SettingsScreen() {
       ) : null}
 
       <SurfaceCard
+        description="Review the latest FocusFlow features and fixes."
+        title="What's new"
+      >
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('../whats-new')}
+          style={({ pressed }) => [styles.changelogRow, pressed && styles.pressed]}
+        >
+          <View style={styles.settingCopy}>
+            <Text style={styles.settingLabel}>Release notes</Text>
+            <Text style={styles.settingDescription}>See the full update history.</Text>
+          </View>
+          <Ionicons color={colors.accent} name="chevron-forward" size={18} />
+        </Pressable>
+      </SurfaceCard>
+
+      <SurfaceCard
         description="Rename areas, change their icon or color, and add new local areas for future sessions."
         title="Activity areas"
       >
@@ -688,6 +705,16 @@ const styles = StyleSheet.create({
   settingDescription: {
     ...typography.body,
     color: colors.textMuted,
+  },
+  changelogRow: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radii.md,
+    flexDirection: 'row',
+    gap: spacing.md,
+    minHeight: 58,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   thresholdRow: {
     alignItems: 'center',
