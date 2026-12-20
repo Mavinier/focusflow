@@ -2,12 +2,19 @@ import { and, desc, eq, gte, isNull, lte } from 'drizzle-orm'
 import { db } from '../db/client'
 import { appSettings, focusSessions, notifications, weeklyGoals } from '../db/schema'
 import { getTodayDateKey, addDays, toDateKey } from '../../src/utils/tracker'
-import { DEFAULT_WEEKLY_TARGET_MINUTES, getWeekEnd, getWeekStart } from './week'
+import {
+  DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+  DEFAULT_WEEKLY_TARGET_MINUTES,
+  getWeekEnd,
+  getWeekStart,
+} from './week'
+import { calculateEntertainmentOffsetMinutes } from '../../src/utils/insights'
 
 export const DEFAULT_APP_SETTINGS = {
   id: 1,
   displayName: 'Marlon Moura',
   defaultWeeklyTargetMinutes: DEFAULT_WEEKLY_TARGET_MINUTES,
+  weeklyEntertainmentAllowanceMinutes: DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
   weekStartsOn: 1,
   theme: 'dark',
   notificationsEnabled: 1,
@@ -50,6 +57,8 @@ export function syncNotifications() {
   const weekSessions = db
     .select({
       duration: focusSessions.durationMinutes,
+      activityDate: focusSessions.activityDate,
+      startedAt: focusSessions.startedAt,
       activityType: focusSessions.activityType,
       offsetRatio: focusSessions.offsetRatio,
     })
@@ -64,9 +73,16 @@ export function syncNotifications() {
   const trackedMinutes = weekSessions
     .filter((session) => session.activityType === 'focus')
     .reduce((total, session) => total + session.duration, 0)
-  const offsetMinutes = Math.round(weekSessions
-    .filter((session) => session.activityType === 'entertainment')
-    .reduce((total, session) => total + session.duration * session.offsetRatio, 0))
+  const offsetMinutes = calculateEntertainmentOffsetMinutes(
+    weekSessions.map((session) => ({
+      activityDate: session.activityDate,
+      startedAt: session.startedAt,
+      durationMinutes: session.duration,
+      activityType: session.activityType,
+      offsetRatio: session.offsetRatio,
+    })),
+    settings.weeklyEntertainmentAllowanceMinutes,
+  )
   const requiredFocusMinutes = targetMinutes + offsetMinutes
 
   if (settings.goalNotificationsEnabled && trackedMinutes >= requiredFocusMinutes) {

@@ -2,6 +2,7 @@ import { Check, Clock3, Pencil, Plus, Target } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import {
+  fetchSettings,
   fetchSessions,
   fetchWeeklyGoals,
   type FocusSessionRow,
@@ -20,7 +21,10 @@ import {
   getTodayDateKey,
   getYearReferenceDate,
 } from '../utils/tracker'
-import { getWeekEnd } from '../utils/week'
+import {
+  DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+  getWeekEnd,
+} from '../utils/week'
 
 function GoalsPage() {
   const {
@@ -34,6 +38,9 @@ function GoalsPage() {
   const referenceDate = getYearReferenceDate(selectedYear, today)
   const [sessions, setSessions] = useState<FocusSessionRow[]>([])
   const [goals, setGoals] = useState<WeeklyGoalRow[]>([])
+  const [entertainmentAllowanceMinutes, setEntertainmentAllowanceMinutes] = useState(
+    DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+  )
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -41,11 +48,12 @@ function GoalsPage() {
     let cancelled = false
     setIsLoading(true)
 
-    Promise.all([fetchSessions(selectedYear), fetchWeeklyGoals(selectedYear)])
-      .then(([sessionData, weeklyGoals]) => {
+    Promise.all([fetchSessions(selectedYear), fetchWeeklyGoals(selectedYear), fetchSettings()])
+      .then(([sessionData, weeklyGoals, settings]) => {
         if (cancelled) return
         setSessions(sessionData.sessions)
         setGoals(weeklyGoals)
+        setEntertainmentAllowanceMinutes(settings.weeklyEntertainmentAllowanceMinutes)
         setError(null)
       })
       .catch((requestError: unknown) => {
@@ -72,8 +80,9 @@ function GoalsPage() {
       goals,
       `${selectedYear}-01-01`,
       referenceDate,
+      entertainmentAllowanceMinutes,
     ),
-    [goals, periodSessions, referenceDate, selectedYear],
+    [entertainmentAllowanceMinutes, goals, periodSessions, referenceDate, selectedYear],
   )
   const currentWeek = useMemo(
     () => weeks.find((week) => week.weekStart === weeklyProgress.weekStart) ?? weeks[weeks.length - 1],
@@ -124,7 +133,7 @@ function GoalsPage() {
           <div>
             <span className="stat-label">Entertainment logged</span>
             <strong>{formatDuration(weeklyProgress.entertainmentMinutes)}</strong>
-            <small>Adds {formatDuration(weeklyProgress.offsetMinutes)} focus</small>
+            <small>{formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} included · +{formatDuration(weeklyProgress.offsetMinutes)} offset</small>
           </div>
         </article>
         <article className="stat-card">
@@ -184,7 +193,7 @@ function GoalsPage() {
             </strong>
           </div>
           <p className="goal-offset-note">
-            Base target {formatDuration(weeklyProgress.targetMinutes)} · entertainment adds {formatDuration(weeklyProgress.offsetMinutes)}
+            Base target {formatDuration(weeklyProgress.targetMinutes)} · {formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} entertainment included · +{formatDuration(weeklyProgress.offsetMinutes)} offset
           </p>
           <button className="goal-card-action" type="button" onClick={onEditWeeklyGoal}>
             <Pencil size={14} />

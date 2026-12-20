@@ -17,6 +17,7 @@ import {
 } from './utils/notifications'
 import { ACTIVITY_COLOR_PALETTE } from '../src/data/activityColors'
 import type { ActivityIconName, ActivityType, DayData } from '../src/types/tracker'
+import { calculateEntertainmentOffsetMinutes } from '../src/utils/insights'
 
 const app = express()
 const port = Number(process.env.PORT ?? 3001)
@@ -131,6 +132,8 @@ function getWeeklyProgress(dateKey: string) {
   const sessionRows = db
     .select({
       duration: focusSessions.durationMinutes,
+      activityDate: focusSessions.activityDate,
+      startedAt: focusSessions.startedAt,
       activityType: focusSessions.activityType,
       offsetRatio: focusSessions.offsetRatio,
     })
@@ -151,13 +154,17 @@ function getWeeklyProgress(dateKey: string) {
     (total, row) => row.activityType === 'entertainment' ? total + row.duration : total,
     0,
   )
-  const offsetMinutes = Math.round(sessionRows.reduce(
-    (total, row) =>
-      row.activityType === 'entertainment'
-        ? total + row.duration * row.offsetRatio
-        : total,
-    0,
-  ))
+  const settings = ensureAppSettings()
+  const offsetMinutes = calculateEntertainmentOffsetMinutes(
+    sessionRows.map((row) => ({
+      activityDate: row.activityDate,
+      startedAt: row.startedAt,
+      durationMinutes: row.duration,
+      activityType: row.activityType as ActivityType,
+      offsetRatio: row.offsetRatio,
+    })),
+    settings.weeklyEntertainmentAllowanceMinutes,
+  )
   const requiredFocusMinutes = targetMinutes + offsetMinutes
   const remainingMinutes = Math.max(requiredFocusMinutes - trackedMinutes, 0)
 
@@ -166,6 +173,7 @@ function getWeeklyProgress(dateKey: string) {
     targetMinutes,
     trackedMinutes,
     entertainmentMinutes,
+    entertainmentAllowanceMinutes: settings.weeklyEntertainmentAllowanceMinutes,
     offsetMinutes,
     requiredFocusMinutes,
     remainingMinutes,
@@ -357,6 +365,19 @@ app.patch('/api/settings', (request, response) => {
       return
     }
     updates.defaultWeeklyTargetMinutes = body.defaultWeeklyTargetMinutes
+  }
+
+  if (body.weeklyEntertainmentAllowanceMinutes !== undefined) {
+    if (
+      typeof body.weeklyEntertainmentAllowanceMinutes !== 'number' ||
+      !Number.isInteger(body.weeklyEntertainmentAllowanceMinutes) ||
+      body.weeklyEntertainmentAllowanceMinutes < 0 ||
+      body.weeklyEntertainmentAllowanceMinutes > 10080
+    ) {
+      response.status(400).json({ error: 'weeklyEntertainmentAllowanceMinutes must be between 0 and 10080' })
+      return
+    }
+    updates.weeklyEntertainmentAllowanceMinutes = body.weeklyEntertainmentAllowanceMinutes
   }
 
   if (body.weekStartsOn !== undefined) {

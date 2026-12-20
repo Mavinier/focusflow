@@ -1,6 +1,17 @@
-import { Check, ChevronDown, LoaderCircle, Palette, Save, Settings2 } from 'lucide-react'
+import {
+  Archive,
+  ArchiveRestore,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  LoaderCircle,
+  Palette,
+  Save,
+  Sparkles,
+  Settings2,
+} from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import {
   fetchActivities,
   fetchSettings,
@@ -68,6 +79,7 @@ function SettingsPage() {
     const input: UpdateSettingsInput = {
       displayName: settings.displayName,
       defaultWeeklyTargetMinutes: settings.defaultWeeklyTargetMinutes,
+      weeklyEntertainmentAllowanceMinutes: settings.weeklyEntertainmentAllowanceMinutes,
       weekStartsOn: settings.weekStartsOn,
       theme: settings.theme,
       notificationsEnabled: settings.notificationsEnabled,
@@ -217,6 +229,25 @@ function SettingsPage() {
                 </label>
 
                 <label className="settings-field">
+                  Included weekly entertainment
+                  <div className="settings-input-with-suffix">
+                    <input
+                      min="0"
+                      max="168"
+                      step="0.5"
+                      type="number"
+                      value={settings.weeklyEntertainmentAllowanceMinutes / 60}
+                      onChange={(event) => updateDraft(
+                        'weeklyEntertainmentAllowanceMinutes',
+                        Math.round(Number(event.target.value || 0) * 60),
+                      )}
+                    />
+                    <span>hours</span>
+                  </div>
+                  <small>Entertainment within this allowance does not increase the focus requirement.</small>
+                </label>
+
+                <label className="settings-field">
                   Week starts on
                   <div className="settings-select-control">
                     <select
@@ -331,6 +362,23 @@ function SettingsPage() {
               </label>
             </article>
 
+            <article className="card settings-card whats-new-settings-card">
+              <div className="settings-card-heading">
+                <span className="settings-icon"><Sparkles size={16} /></span>
+                <div>
+                  <p className="eyebrow">Product updates</p>
+                  <h2>What’s new</h2>
+                </div>
+              </div>
+              <p className="settings-card-copy">
+                Review the latest FocusFlow features, improvements, and fixes.
+              </p>
+              <Link className="settings-whats-new-link" to="/settings/whats-new">
+                View release history
+                <ChevronRight size={15} />
+              </Link>
+            </article>
+
             <article className="card settings-card settings-save-card">
               <div>
                 <p className="eyebrow">Ready?</p>
@@ -413,12 +461,15 @@ function ActivitySettingsRow({
         <ChevronDown size={12} />
       </div>
       {activity.activityType === 'entertainment' ? (
-        <label className="activity-ratio-control">
-          <span>Focus hours per entertainment hour</span>
+        <label
+          className="activity-ratio-control"
+          title="Focus hours per entertainment hour"
+        >
+          <span>Offset</span>
           <input
             aria-label={`${activity.name} focus offset ratio`}
-            min="0.1"
-            step="0.1"
+            min="0.01"
+            step="0.01"
             type="number"
             value={activity.offsetRatio}
             onChange={(event) => onChange(
@@ -427,8 +478,11 @@ function ActivitySettingsRow({
               Number(event.target.value || 1),
             )}
           />
+          <span aria-hidden="true">× focus</span>
         </label>
-      ) : null}
+      ) : (
+        <span aria-hidden="true" className="activity-ratio-placeholder" />
+      )}
       <div className="settings-select-control compact">
         <select
           aria-label={`${activity.name} color`}
@@ -454,10 +508,11 @@ function ActivitySettingsRow({
         aria-label={`${activity.isActive ? 'Archive' : 'Restore'} ${activity.name}`}
         className="activity-archive-button"
         disabled={isSaving}
+        title={`${activity.isActive ? 'Archive' : 'Restore'} ${activity.name}`}
         type="button"
         onClick={() => onToggleActive(activity)}
       >
-        {activity.isActive ? 'Archive' : 'Restore'}
+        {activity.isActive ? <Archive size={14} /> : <ArchiveRestore size={14} />}
       </button>
     </div>
   )

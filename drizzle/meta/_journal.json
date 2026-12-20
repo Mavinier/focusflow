@@ -36,6 +36,13 @@
       "when": 1797772929531,
       "tag": "0004_fixed_mephistopheles",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797779931481,
+      "tag": "0005_volatile_carnage",
+      "breakpoints": true
     }
   ]
 }

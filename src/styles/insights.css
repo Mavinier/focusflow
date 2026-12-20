@@ -225,6 +225,92 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.focus-balance-card {
+  margin-bottom: 19px;
+  padding: 24px 25px;
+}
+
+.focus-balance-track {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #22324a;
+}
+
+.focus-balance-focused,
+.focus-balance-not-focused {
+  display: block;
+  min-width: 0;
+  height: 100%;
+  transition: width 180ms ease;
+}
+
+.focus-balance-focused {
+  background: var(--lime);
+}
+
+.focus-balance-not-focused {
+  background: var(--peach);
+}
+
+.focus-balance-legend {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.8fr) minmax(120px, 0.8fr) minmax(220px, 1.4fr);
+  gap: 18px;
+  align-items: end;
+  margin-top: 15px;
+}
+
+.focus-balance-legend > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+}
+
+.focus-balance-label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.focus-balance-label i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.focus-balance-label i.focused {
+  background: var(--lime);
+}
+
+.focus-balance-label i.not-focused {
+  background: var(--peach);
+}
+
+.focus-balance-legend strong,
+.focus-balance-legend small {
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+}
+
+.focus-balance-legend small {
+  color: var(--faint);
+  text-align: right;
+}
+
+.focus-balance-legend p {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .insight-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -442,6 +528,31 @@
   flex: 0 0 auto;
   border-radius: 4px 4px 2px 2px;
   background: var(--lime);
+}
+
+.insight-balance-stack {
+  display: flex;
+  width: 100%;
+  max-width: 18px;
+  flex: 0 0 auto;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: 4px 4px 2px 2px;
+}
+
+.insight-balance-segment {
+  display: block;
+  min-height: 0;
+  width: 100%;
+}
+
+.insight-balance-segment.focused {
+  background: var(--lime);
+}
+
+.insight-balance-segment.not-focused {
+  background: var(--peach);
 }
 
 .chart-tooltip {

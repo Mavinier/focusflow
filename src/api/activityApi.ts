@@ -28,6 +28,7 @@ export type AppSettings = {
   id: number
   displayName: string
   defaultWeeklyTargetMinutes: number
+  weeklyEntertainmentAllowanceMinutes: number
   weekStartsOn: number
   theme: 'dark'
   notificationsEnabled: boolean
@@ -70,6 +71,7 @@ export type WeeklyGoalProgress = {
   targetMinutes: number
   trackedMinutes: number
   entertainmentMinutes: number
+  entertainmentAllowanceMinutes: number
   offsetMinutes: number
   requiredFocusMinutes: number
   remainingMinutes: number

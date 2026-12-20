@@ -1,4 +1,4 @@
-import { LoaderCircle, Save, X } from 'lucide-react'
+import { ChevronDown, LoaderCircle, Save, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   createFocusSession,
@@ -220,20 +220,23 @@ function ActivityFormModal({
             <div className="activity-type-fields">
               <label>
                 Activity type
-                <select
-                  value={activityType}
-                  onChange={(event) => setActivityType(event.target.value as ActivityType)}
-                >
-                  <option value="focus">Focus</option>
-                  <option value="entertainment">Entertainment</option>
-                </select>
+                <span className="activity-select-control">
+                  <select
+                    value={activityType}
+                    onChange={(event) => setActivityType(event.target.value as ActivityType)}
+                  >
+                    <option value="focus">Focus</option>
+                    <option value="entertainment">Entertainment</option>
+                  </select>
+                  <ChevronDown aria-hidden="true" size={15} />
+                </span>
               </label>
               {activityType === 'entertainment' ? (
                 <label>
                   Focus hours per entertainment hour
                   <input
-                    min="0.1"
-                    step="0.1"
+                    min="0.01"
+                    step="0.01"
                     type="number"
                     value={offsetRatio}
                     onChange={(event) => setOffsetRatio(Number(event.target.value || 1))}

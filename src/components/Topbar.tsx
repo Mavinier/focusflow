@@ -16,6 +16,7 @@ const PAGE_LABELS: Record<string, string> = {
   '/insights': 'Insights',
   '/goals': 'Goals',
   '/settings': 'Settings',
+  '/settings/whats-new': 'What’s new',
 }
 
 function Topbar({ availableYears, onLogActivity, onYearChange, year }: TopbarProps) {

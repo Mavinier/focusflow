@@ -58,6 +58,7 @@ export const appSettings = sqliteTable('app_settings', {
   id: integer('id').primaryKey(),
   displayName: text('display_name').notNull(),
   defaultWeeklyTargetMinutes: integer('default_weekly_target_minutes').notNull(),
+  weeklyEntertainmentAllowanceMinutes: integer('weekly_entertainment_allowance_minutes').notNull(),
   weekStartsOn: integer('week_starts_on').notNull(),
   theme: text('theme').notNull(),
   notificationsEnabled: integer('notifications_enabled').notNull(),
