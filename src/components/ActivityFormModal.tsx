@@ -49,7 +49,7 @@ function ActivityFormModal({
   const [activityDate, setActivityDate] = useState(initialDate)
   const [activityName, setActivityName] = useState('')
   const [activityType, setActivityType] = useState<ActivityType>('focus')
-  const [offsetRatio, setOffsetRatio] = useState(1)
+  const [offsetRatio, setOffsetRatio] = useState('1')
   const [startTime, setStartTime] = useState('09:00')
   const [endTime, setEndTime] = useState('10:00')
   const [note, setNote] = useState('')
@@ -65,7 +65,7 @@ function ActivityFormModal({
     setActivityDate(initialDate)
     setActivityName('')
     setActivityType('focus')
-    setOffsetRatio(1)
+    setOffsetRatio('1')
     const defaultTimeRange = getDefaultTimeRange()
     setStartTime(defaultTimeRange.startTime)
     setEndTime(defaultTimeRange.endTime)
@@ -113,6 +113,16 @@ function ActivityFormModal({
       return
     }
 
+    const parsedOffsetRatio = Number(offsetRatio)
+    if (
+      isNewActivity &&
+      activityType === 'entertainment' &&
+      (!offsetRatio.trim() || !Number.isFinite(parsedOffsetRatio) || parsedOffsetRatio <= 0)
+    ) {
+      setError('Focus offset must be a positive number before saving.')
+      return
+    }
+
     setIsSaving(true)
     setError(null)
 
@@ -122,7 +132,12 @@ function ActivityFormModal({
         activityName,
         startTime,
         endTime,
-        ...(isNewActivity ? { activityType, offsetRatio } : {}),
+        ...(isNewActivity
+          ? {
+            activityType,
+            offsetRatio: activityType === 'entertainment' ? parsedOffsetRatio : 1,
+          }
+          : {}),
         note: note.trim() || undefined,
       })
       onSaved(activityDate)
@@ -239,7 +254,7 @@ function ActivityFormModal({
                     step="0.01"
                     type="number"
                     value={offsetRatio}
-                    onChange={(event) => setOffsetRatio(Number(event.target.value || 1))}
+                    onChange={(event) => setOffsetRatio(event.target.value)}
                   />
                 </label>
               ) : null}

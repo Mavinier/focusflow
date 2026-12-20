@@ -10,9 +10,32 @@ export type ChangelogEntry = {
   sections: ChangelogSection[]
 }
 
-export const LATEST_CHANGELOG_VERSION = '0.1.3'
+export const LATEST_CHANGELOG_VERSION = '0.1.4'
 
 export const CHANGELOG_ENTRIES: Record<string, ChangelogEntry> = {
+  '0.1.4': {
+    version: '0.1.4',
+    date: 'December 20, 2026',
+    summary: 'Make recovery time easier to manage without turning it into a penalty.',
+    sections: [
+      {
+        title: 'New',
+        items: [
+          'Set a weekly not-focused allowance so normal recovery time does not increase your focus requirement.',
+          'Manage mobile activity areas from a dedicated page with collapsible editing and creation controls.',
+          'Configure weekly focus and not-focused allowances in hours.',
+        ],
+      },
+      {
+        title: 'Fixes',
+        items: [
+          'Offset ratios can be cleared while editing and now show an error when saved empty, zero, negative, or invalid.',
+          'Android navigation now keeps the dark app background during Activity Areas and What’s new transitions.',
+          'Goals and Insights now describe the not-focused allowance more clearly.',
+        ],
+      },
+    ],
+  },
   '0.1.3': {
     version: '0.1.3',
     date: 'December 20, 2026',

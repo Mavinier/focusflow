@@ -123,9 +123,9 @@ export default function GoalsScreen() {
       <View style={styles.summaryGrid}>
         <SummaryStat label="Required focus this week" value={formatDuration(weeklyProgress.requiredFocusMinutes)} detail={`${formatDuration(weeklyProgress.trackedMinutes)} focused`} />
         <SummaryStat
-          label="Entertainment logged"
+          label="Not-focused time logged"
           value={formatDuration(weeklyProgress.entertainmentMinutes)}
-          detail={`${formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} included · +${formatDuration(weeklyProgress.offsetMinutes)} offset`}
+          detail={`${formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} not-focused included · +${formatDuration(weeklyProgress.offsetMinutes)} offset`}
         />
         <SummaryStat label={`Tracked in ${selectedYear}`} value={formatDuration(trackedMinutes)} detail={`${activeWeeks} active weeks`} />
         <SummaryStat label="Goals reached" value={`${completedWeeks} / ${weeks.length}`} detail={`${completion}% of weekly targets met`} />
@@ -154,7 +154,7 @@ export default function GoalsScreen() {
             : 'Focus requirement met'}
         </Text>
         <Text style={styles.goalOffset}>
-          Base target {formatDuration(weeklyProgress.targetMinutes)} · {formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} entertainment included · +{formatDuration(weeklyProgress.offsetMinutes)} offset
+          Base target {formatDuration(weeklyProgress.targetMinutes)} · {formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} not-focused time included · +{formatDuration(weeklyProgress.offsetMinutes)} offset
         </Text>
       </SurfaceCard>
 

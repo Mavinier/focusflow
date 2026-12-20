@@ -116,9 +116,19 @@ function SettingsPage() {
     setActivityError(null)
   }
 
-  async function handleActivitySave(activity: ActivityOption) {
+  async function handleActivitySave(activity: ActivityOption, activityOffsetRatio: string) {
     setSavingActivityId(activity.id)
     setActivityError(null)
+
+    const parsedOffsetRatio = Number(activityOffsetRatio)
+    if (
+      activity.activityType === 'entertainment' &&
+      (!activityOffsetRatio.trim() || !Number.isFinite(parsedOffsetRatio) || parsedOffsetRatio <= 0)
+    ) {
+      setActivityError('Focus offset must be a positive number before saving.')
+      setSavingActivityId(null)
+      return
+    }
 
     try {
       const updatedActivity = await updateActivity(activity.id, {
@@ -126,7 +136,7 @@ function SettingsPage() {
         color: activity.color,
         icon: activity.icon,
         activityType: activity.activityType,
-        offsetRatio: activity.offsetRatio,
+        offsetRatio: activity.activityType === 'entertainment' ? parsedOffsetRatio : 1,
       })
       setActivities((current) =>
         current.map((item) => item.id === updatedActivity.id ? updatedActivity : item),
@@ -229,7 +239,7 @@ function SettingsPage() {
                 </label>
 
                 <label className="settings-field">
-                  Included weekly entertainment
+                  Weekly not-focused allowance
                   <div className="settings-input-with-suffix">
                     <input
                       min="0"
@@ -244,7 +254,7 @@ function SettingsPage() {
                     />
                     <span>hours</span>
                   </div>
-                  <small>Entertainment within this allowance does not increase the focus requirement.</small>
+                  <small>Not-focused time within this allowance does not increase the focus requirement.</small>
                 </label>
 
                 <label className="settings-field">
@@ -291,7 +301,7 @@ function SettingsPage() {
                   <ActivitySettingsRow
                     activity={activity}
                     isSaving={savingActivityId === activity.id}
-                    key={activity.id}
+                    key={`${activity.id}-${activity.offsetRatio}`}
                     onChange={updateActivityDraft}
                     onSave={handleActivitySave}
                   onToggleActive={handleActivityToggle}
@@ -405,7 +415,7 @@ type ActivitySettingsRowProps = {
     key: keyof Pick<ActivityOption, 'name' | 'color' | 'icon' | 'activityType' | 'offsetRatio'>,
     value: string | number,
   ) => void
-  onSave: (activity: ActivityOption) => void
+  onSave: (activity: ActivityOption, offsetRatio: string) => void
   onToggleActive: (activity: ActivityOption) => void
 }
 
@@ -416,6 +426,8 @@ function ActivitySettingsRow({
   onSave,
   onToggleActive,
 }: ActivitySettingsRowProps) {
+  const [offsetRatioInput, setOffsetRatioInput] = useState(String(activity.offsetRatio))
+
   return (
     <div className={`activity-settings-row${activity.isActive ? '' : ' archived'}`}>
       <span className="activity-color-preview" style={{ backgroundColor: activity.color }} />
@@ -471,12 +483,8 @@ function ActivitySettingsRow({
             min="0.01"
             step="0.01"
             type="number"
-            value={activity.offsetRatio}
-            onChange={(event) => onChange(
-              activity.id,
-              'offsetRatio',
-              Number(event.target.value || 1),
-            )}
+            value={offsetRatioInput}
+            onChange={(event) => setOffsetRatioInput(event.target.value)}
           />
           <span aria-hidden="true">× focus</span>
         </label>
@@ -500,7 +508,7 @@ function ActivitySettingsRow({
         className="activity-save-button"
         disabled={isSaving}
         type="button"
-        onClick={() => onSave(activity)}
+        onClick={() => onSave(activity, offsetRatioInput)}
       >
         {isSaving ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />}
       </button>

@@ -131,9 +131,9 @@ function GoalsPage() {
         <article className="stat-card">
           <div className="stat-icon peach"><Clock3 size={18} /></div>
           <div>
-            <span className="stat-label">Entertainment logged</span>
+            <span className="stat-label">Not-focused time logged</span>
             <strong>{formatDuration(weeklyProgress.entertainmentMinutes)}</strong>
-            <small>{formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} included · +{formatDuration(weeklyProgress.offsetMinutes)} offset</small>
+            <small>{formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} not-focused included · +{formatDuration(weeklyProgress.offsetMinutes)} offset</small>
           </div>
         </article>
         <article className="stat-card">
@@ -193,7 +193,7 @@ function GoalsPage() {
             </strong>
           </div>
           <p className="goal-offset-note">
-            Base target {formatDuration(weeklyProgress.targetMinutes)} · {formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} entertainment included · +{formatDuration(weeklyProgress.offsetMinutes)} offset
+            Base target {formatDuration(weeklyProgress.targetMinutes)} · {formatDuration(weeklyProgress.entertainmentAllowanceMinutes)} not-focused time included · +{formatDuration(weeklyProgress.offsetMinutes)} offset
           </p>
           <button className="goal-card-action" type="button" onClick={onEditWeeklyGoal}>
             <Pencil size={14} />

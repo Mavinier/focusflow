@@ -449,7 +449,7 @@ function FocusBalanceCard({
         </View>
       </View>
       <Text style={styles.focusBalanceNote}>
-        {formatDuration(entertainmentAllowanceMinutes)} of entertainment is included; excess adds {formatDuration(offsetMinutes)} to the required focus.
+        {formatDuration(entertainmentAllowanceMinutes)} of not-focused time is included; excess adds {formatDuration(offsetMinutes)} to the required focus.
       </Text>
     </SurfaceCard>
   )

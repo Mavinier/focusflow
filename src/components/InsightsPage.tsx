@@ -668,7 +668,7 @@ function FocusBalanceCard({
           <strong>{formatDuration(notFocusedMinutes)}</strong>
           <small>{notFocusedShare.toFixed(1)}%</small>
         </div>
-        <p>{formatDuration(entertainmentAllowanceMinutes)} of entertainment is included; excess adds {formatDuration(offsetMinutes)} to the required focus.</p>
+        <p>{formatDuration(entertainmentAllowanceMinutes)} of not-focused time is included; excess adds {formatDuration(offsetMinutes)} to the required focus.</p>
       </div>
     </article>
   )
