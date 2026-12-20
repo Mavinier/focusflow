@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /**
  * This schema intentionally mirrors server/db/schema.ts.
@@ -14,6 +14,8 @@ export const activities = sqliteTable(
     color: text('color').notNull(),
     icon: text('icon').notNull(),
     isActive: integer('is_active').notNull().default(1),
+    activityType: text('activity_type').notNull().default('focus'),
+    offsetRatio: real('offset_ratio').notNull().default(1),
   },
   (table) => ({
     nameIndex: uniqueIndex('activities_name_idx').on(table.name),
@@ -29,6 +31,8 @@ export const focusSessions = sqliteTable('focus_sessions', {
   startedAt: text('started_at'),
   endedAt: text('ended_at'),
   durationMinutes: integer('duration_minutes').notNull(),
+  activityType: text('activity_type').notNull().default('focus'),
+  offsetRatio: real('offset_ratio').notNull().default(1),
   note: text('note'),
 })
 
@@ -60,6 +64,7 @@ export const appSettings = sqliteTable('app_settings', {
   id: integer('id').primaryKey(),
   displayName: text('display_name').notNull(),
   defaultWeeklyTargetMinutes: integer('default_weekly_target_minutes').notNull(),
+  weeklyEntertainmentAllowanceMinutes: integer('weekly_entertainment_allowance_minutes').notNull(),
   weekStartsOn: integer('week_starts_on').notNull(),
   theme: text('theme').notNull(),
   notificationsEnabled: integer('notifications_enabled').notNull(),

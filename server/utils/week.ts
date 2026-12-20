@@ -1,4 +1,5 @@
 export const DEFAULT_WEEKLY_TARGET_MINUTES = 10 * 60
+export const DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES = 7 * 60
 
 export function getWeekStart(dateKey: string) {
   const date = new Date(`${dateKey}T12:00:00`)

@@ -7,7 +7,11 @@ import {
   focusSessions,
   weeklyGoals,
 } from './db/schema'
-import { DEFAULT_WEEKLY_TARGET_MINUTES, getWeekStart } from './utils/week'
+import {
+  DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+  DEFAULT_WEEKLY_TARGET_MINUTES,
+  getWeekStart,
+} from './utils/week'
 
 const dayData = createDayData()
 const existingActivity = db.select({ id: activities.id }).from(activities).limit(1).get()
@@ -26,6 +30,8 @@ if (existingActivity) {
               name: activity.name,
               color: activity.color,
               icon: activity.icon,
+              activityType: activity.activityType,
+              offsetRatio: activity.offsetRatio,
             },
           ]),
       ).values(),
@@ -61,6 +67,8 @@ if (existingActivity) {
           startedAt,
           endedAt,
           durationMinutes: activity.duration,
+          activityType: activity.activityType,
+          offsetRatio: activity.offsetRatio,
         })
       }
     }
@@ -92,6 +100,7 @@ if (!existingSettings) {
       id: 1,
       displayName: 'Marlon Moura',
       defaultWeeklyTargetMinutes: DEFAULT_WEEKLY_TARGET_MINUTES,
+      weeklyEntertainmentAllowanceMinutes: DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
       weekStartsOn: 1,
       theme: 'dark',
       notificationsEnabled: 1,

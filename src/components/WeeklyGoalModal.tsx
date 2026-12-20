@@ -102,8 +102,13 @@ function WeeklyGoalModal({
           <div className="goal-progress-summary">
             <span>This week so far</span>
             <strong>
-              {formatDuration(progress.trackedMinutes)} / {formatDuration(Math.round(Number(targetHours || 0) * 60))}
+              {formatDuration(progress.trackedMinutes)} / {formatDuration(
+                Math.round(Number(targetHours || 0) * 60) + progress.offsetMinutes,
+              )}
             </strong>
+            <small>
+              Entertainment offset: {formatDuration(progress.offsetMinutes)}
+            </small>
           </div>
 
           {error && <p className="form-error">{error}</p>}

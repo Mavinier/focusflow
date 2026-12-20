@@ -16,6 +16,7 @@ import {
   recentNotes,
   sessionsToDayData,
   topDays,
+  totalMinutes,
   weekdayDistribution,
 } from './insights'
 
@@ -101,6 +102,22 @@ test('groups UTC timestamps by their local start hour', () => {
   equal(hours.find((bucket) => bucket.hour === localHour)?.minutes, 60)
 })
 
+test('excludes entertainment sessions from focus metrics', () => {
+  const entertainmentSession: FocusSessionRow = {
+    ...session('2026-01-05', 'Gaming', 120, '2026-01-05T18:00:00'),
+    activityType: 'entertainment',
+    offsetRatio: 3,
+  }
+  const combined = [...sessions, entertainmentSession]
+
+  equal(totalMinutes(combined), totalMinutes(sessions))
+  equal(sessionsToDayData(combined)['2026-01-05']?.totalMinutes, 90)
+  equal(hourHistogram(combined).find((bucket) => bucket.hour === 18)?.minutes, 0)
+  const trend = buildTrend(combined, 'week', '2026-01-08')
+  equal(trend[0]?.minutes, 90)
+  equal(trend[0]?.notFocusedMinutes, 120)
+})
+
 test('deduplicates notes and creates bounded highlights', () => {
   const notes: DailyNoteRow[] = [
     { activityDate: '2026-01-05', note: '  Plan the next block  ' },
@@ -124,6 +141,9 @@ test('deduplicates notes and creates bounded highlights', () => {
       label: 'Jan 5',
       targetMinutes: 120,
       actualMinutes: 90,
+      entertainmentMinutes: 0,
+      offsetMinutes: 0,
+      requiredFocusMinutes: 120,
       met: false,
     },
   )

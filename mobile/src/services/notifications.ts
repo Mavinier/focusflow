@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications'
 
 import { repositories } from '../db/repositories'
 import { calculateWeeklyGoalProgress } from '../utils/goals'
-import { streakFromSessions } from '../utils/insights'
+import { isFocusSession, streakFromSessions } from '../utils/insights'
 import {
   addDays,
   getTodayDateKey,
@@ -55,10 +55,11 @@ export async function refreshLocalReminders(): Promise<ReminderSyncResult> {
 
   let scheduledCount = 0
   const sessions = repositories.focusSessions.listWithActivities()
+  const focusSessions = sessions.filter(isFocusSession)
   const today = getTodayDateKey()
 
   if (settings.inactivityNotificationsEnabled) {
-    const latestActivity = sessions[0]?.activityDate ?? today
+    const latestActivity = focusSessions[0]?.activityDate ?? today
     const reminderDate = nextReminderDate(
       addDays(parseDateKey(latestActivity), settings.inactivityThresholdDays),
       today,
@@ -79,6 +80,7 @@ export async function refreshLocalReminders(): Promise<ReminderSyncResult> {
       sessions,
       repositories.weeklyGoals.getByWeekStart(getWeekStart(today))?.targetMinutes
         ?? settings.defaultWeeklyTargetMinutes,
+      settings.weeklyEntertainmentAllowanceMinutes,
     )
 
     if (weeklyProgress.remainingMinutes > 0) {

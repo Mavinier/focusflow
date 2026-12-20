@@ -1,4 +1,4 @@
-import { LoaderCircle, Save, X } from 'lucide-react'
+import { ChevronDown, LoaderCircle, Save, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   createFocusSession,
@@ -6,6 +6,7 @@ import {
   type ActivityOption,
 } from '../api/activityApi'
 import { formatDuration } from '../utils/tracker'
+import type { ActivityType } from '../types/tracker'
 
 type ActivityFormModalProps = {
   isOpen: boolean
@@ -47,6 +48,8 @@ function ActivityFormModal({
 }: ActivityFormModalProps) {
   const [activityDate, setActivityDate] = useState(initialDate)
   const [activityName, setActivityName] = useState('')
+  const [activityType, setActivityType] = useState<ActivityType>('focus')
+  const [offsetRatio, setOffsetRatio] = useState('1')
   const [startTime, setStartTime] = useState('09:00')
   const [endTime, setEndTime] = useState('10:00')
   const [note, setNote] = useState('')
@@ -61,6 +64,8 @@ function ActivityFormModal({
     let cancelled = false
     setActivityDate(initialDate)
     setActivityName('')
+    setActivityType('focus')
+    setOffsetRatio('1')
     const defaultTimeRange = getDefaultTimeRange()
     setStartTime(defaultTimeRange.startTime)
     setEndTime(defaultTimeRange.endTime)
@@ -96,11 +101,25 @@ function ActivityFormModal({
   if (!isOpen) return null
 
   const durationMinutes = getDurationMinutes(startTime, endTime)
+  const selectedActivity = activities.find(
+    (activity) => activity.name.toLowerCase() === activityName.trim().toLowerCase(),
+  )
+  const isNewActivity = Boolean(activityName.trim()) && !selectedActivity
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!durationMinutes) {
       setError('The end time must be later than the start time.')
+      return
+    }
+
+    const parsedOffsetRatio = Number(offsetRatio)
+    if (
+      isNewActivity &&
+      activityType === 'entertainment' &&
+      (!offsetRatio.trim() || !Number.isFinite(parsedOffsetRatio) || parsedOffsetRatio <= 0)
+    ) {
+      setError('Focus offset must be a positive number before saving.')
       return
     }
 
@@ -113,6 +132,12 @@ function ActivityFormModal({
         activityName,
         startTime,
         endTime,
+        ...(isNewActivity
+          ? {
+            activityType,
+            offsetRatio: activityType === 'entertainment' ? parsedOffsetRatio : 1,
+          }
+          : {}),
         note: note.trim() || undefined,
       })
       onSaved(activityDate)
@@ -191,7 +216,7 @@ function ActivityFormModal({
           </div>
 
           <label>
-            What did you work on?
+            What did you do?
             <input
               required
               list="activity-options"
@@ -206,11 +231,47 @@ function ActivityFormModal({
             </datalist>
           </label>
 
+          {isNewActivity ? (
+            <div className="activity-type-fields">
+              <label>
+                Activity type
+                <span className="activity-select-control">
+                  <select
+                    value={activityType}
+                    onChange={(event) => setActivityType(event.target.value as ActivityType)}
+                  >
+                    <option value="focus">Focus</option>
+                    <option value="entertainment">Entertainment</option>
+                  </select>
+                  <ChevronDown aria-hidden="true" size={15} />
+                </span>
+              </label>
+              {activityType === 'entertainment' ? (
+                <label>
+                  Focus hours per entertainment hour
+                  <input
+                    min="0.01"
+                    step="0.01"
+                    type="number"
+                    value={offsetRatio}
+                    onChange={(event) => setOffsetRatio(event.target.value)}
+                  />
+                </label>
+              ) : null}
+            </div>
+          ) : selectedActivity ? (
+            <p className="activity-type-note">
+              {selectedActivity.activityType === 'entertainment'
+                ? `Entertainment · ${selectedActivity.offsetRatio} focus hours per entertainment hour`
+                : 'Focus activity'}
+            </p>
+          ) : null}
+
           <label>
             Note <span className="optional-label">Optional</span>
             <textarea
               rows={3}
-              placeholder="What did you learn or accomplish?"
+              placeholder="What did you learn, accomplish, or enjoy?"
               value={note}
               onChange={(event) => setNote(event.target.value)}
             />

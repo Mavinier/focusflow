@@ -12,9 +12,11 @@ import ActivityFormModal from './components/ActivityFormModal'
 import GoalsPage from './components/GoalsPage'
 import InsightsPage from './components/InsightsPage'
 import OverviewPage from './components/OverviewPage'
+import ReleaseBanner from './components/ReleaseBanner'
 import Sidebar from './components/Sidebar'
 import SettingsPage from './components/SettingsPage'
 import Topbar from './components/Topbar'
+import WhatsNewPage from './components/WhatsNewPage'
 import WeeklyGoalModal from './components/WeeklyGoalModal'
 import type { AppOutletContext } from './types/app'
 import type { DayData } from './types/tracker'
@@ -31,11 +33,16 @@ import {
   getTodayDateKey,
   getYearReferenceDate,
 } from './utils/tracker'
+import { DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES } from './utils/week'
 
 const initialWeeklyProgress: WeeklyGoalProgress = {
   weekStart: '',
   targetMinutes: 600,
   trackedMinutes: 0,
+  entertainmentMinutes: 0,
+  entertainmentAllowanceMinutes: DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+  offsetMinutes: 0,
+  requiredFocusMinutes: 600,
   remainingMinutes: 600,
   progressPercent: 0,
 }
@@ -222,6 +229,7 @@ function AppLayout() {
       />
 
       <main className="main-content">
+        <ReleaseBanner />
         <Topbar
           availableYears={availableYears}
           onLogActivity={() => setIsActivityModalOpen(true)}
@@ -263,6 +271,7 @@ function App() {
             path="/settings"
             element={<SettingsPage />}
           />
+          <Route path="/settings/whats-new" element={<WhatsNewPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

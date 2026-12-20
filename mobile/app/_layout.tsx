@@ -1,4 +1,5 @@
 import Constants from 'expo-constants'
+import * as SystemUI from 'expo-system-ui'
 import { useEffect, useState } from 'react'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -19,6 +20,7 @@ export default function RootLayout() {
   const changelogEntry = getChangelogEntry(appVersion)
 
   useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined)
     configureNotificationHandler()
     initializeDatabase()
       .then(() => {
@@ -79,11 +81,24 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <Stack
         screenOptions={{
+          animation: 'slide_from_right',
           contentStyle: { backgroundColor: colors.background },
           headerShown: false,
+          navigationBarColor: colors.background,
         }}
       >
-        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="(tabs)"
+          options={{ animation: 'none', contentStyle: { backgroundColor: colors.background } }}
+        />
+        <Stack.Screen
+          name="activity-areas"
+          options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: colors.background } }}
+        />
+        <Stack.Screen
+          name="whats-new"
+          options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: colors.background } }}
+        />
         <Stack.Screen
           name="log-activity"
           options={{ presentation: 'modal' }}

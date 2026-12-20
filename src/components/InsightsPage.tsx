@@ -1,7 +1,16 @@
-import { Flame, Ruler } from 'lucide-react'
+import {
+  CalendarCheck2,
+  CircleOff,
+  Clock3,
+  Flame,
+  Ruler,
+  Target,
+  Trophy,
+} from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import {
+  fetchSettings,
   fetchSessions,
   fetchWeeklyGoals,
   type DailyNoteRow,
@@ -17,6 +26,7 @@ import {
   getPeriodRange,
   goalCompletionRate,
   hourHistogram,
+  isFocusSession,
   longestSessions,
   mixFromSessions,
   neglectedAreas,
@@ -37,6 +47,7 @@ import {
   getTodayDateKey,
   getYearReferenceDate,
 } from '../utils/tracker'
+import { DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES } from '../utils/week'
 
 const PERIODS: { id: InsightPeriod; label: string }[] = [
   { id: 'week', label: 'Week' },
@@ -53,6 +64,9 @@ function InsightsPage() {
   const [sessions, setSessions] = useState<FocusSessionRow[]>([])
   const [notes, setNotes] = useState<DailyNoteRow[]>([])
   const [goals, setGoals] = useState<WeeklyGoalRow[]>([])
+  const [entertainmentAllowanceMinutes, setEntertainmentAllowanceMinutes] = useState(
+    DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+  )
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -60,12 +74,13 @@ function InsightsPage() {
     let cancelled = false
     setIsLoading(true)
 
-    Promise.all([fetchSessions(selectedYear), fetchWeeklyGoals(selectedYear)])
-      .then(([sessionData, weeklyGoals]) => {
+    Promise.all([fetchSessions(selectedYear), fetchWeeklyGoals(selectedYear), fetchSettings()])
+      .then(([sessionData, weeklyGoals, settings]) => {
         if (cancelled) return
         setSessions(sessionData.sessions)
         setNotes(sessionData.notes)
         setGoals(weeklyGoals)
+        setEntertainmentAllowanceMinutes(settings.weeklyEntertainmentAllowanceMinutes)
         setError(null)
       })
       .catch((requestError: unknown) => {
@@ -101,8 +116,14 @@ function InsightsPage() {
     [period, periodSessions, referenceDate, selectedYear, sessions],
   )
   const weeks = useMemo(
-    () => plannedVsActual(periodSessions, goals, range.from, range.to),
-    [periodSessions, goals, range],
+    () => plannedVsActual(
+      periodSessions,
+      goals,
+      range.from,
+      range.to,
+      entertainmentAllowanceMinutes,
+    ),
+    [entertainmentAllowanceMinutes, goals, periodSessions, range],
   )
   const completion = goalCompletionRate(weeks)
   const yearDayData = useMemo(() => sessionsToDayData(sessions, notes), [sessions, notes])
@@ -126,13 +147,25 @@ function InsightsPage() {
     [currentStreak, periodStreak, longestStreak, longSessions, weeks],
   )
   const trackedMinutes = totalMinutes(periodSessions)
-  const activeDaysCount = new Set(periodSessions.map((session) => session.activityDate)).size
+  const focusPeriodSessions = periodSessions.filter(isFocusSession)
+  const entertainmentMinutes = periodSessions
+    .filter((session) => !isFocusSession(session))
+    .reduce((total, session) => total + session.durationMinutes, 0)
+  const offsetMinutes = weeks.reduce((total, week) => total + week.offsetMinutes, 0)
+  const totalTrackedMinutes = trackedMinutes + entertainmentMinutes
+  const notFocusedShare = totalTrackedMinutes
+    ? Math.round((entertainmentMinutes / totalTrackedMinutes) * 1000) / 10
+    : 0
+  const activeDaysCount = new Set(focusPeriodSessions.map((session) => session.activityDate)).size
   const dayCount = countDaysInRange(range.from, range.to)
   const activeRatio = Math.round((activeDaysCount / dayCount) * 1000) / 10
-  const maxTrend = Math.max(...trend.map((point) => point.minutes), 1)
+  const maxTrend = Math.max(
+    ...trend.map((point) => point.minutes + (point.notFocusedMinutes ?? 0)),
+    1,
+  )
   const maxHour = Math.max(...hours.map((bucket) => bucket.minutes), 1)
   const maxWeekday = Math.max(...weekdays.map((day) => day.minutes), 1)
-  const maxPlan = Math.max(...weeks.map((week) => Math.max(week.actualMinutes, week.targetMinutes)), 1)
+  const maxPlan = Math.max(...weeks.map((week) => Math.max(week.actualMinutes, week.requiredFocusMinutes)), 1)
 
   return (
     <div className="page-content">
@@ -175,13 +208,25 @@ function InsightsPage() {
 
       <section className="stat-grid insight-summary" aria-label="Insights summary">
         <article className="stat-card">
+          <div className="stat-icon lime"><Clock3 size={18} /></div>
           <div>
-            <span className="stat-label">Time in period</span>
+            <span className="stat-label">Focused time</span>
             <strong>{formatDuration(trackedMinutes)}</strong>
             <small>{formatShortDate(range.from)} – {formatShortDate(range.to)}</small>
           </div>
         </article>
         <article className="stat-card">
+          <div className="stat-icon peach"><CircleOff size={18} /></div>
+          <div>
+            <span className="stat-label">Not focused</span>
+            <strong>{formatDuration(entertainmentMinutes)}</strong>
+            <small>
+              {formatDuration(trackedMinutes)} focused · {notFocusedShare}% not focused · {formatDuration(entertainmentAllowanceMinutes)} included · +{formatDuration(offsetMinutes)} required
+            </small>
+          </div>
+        </article>
+        <article className="stat-card">
+          <div className="stat-icon violet"><CalendarCheck2 size={18} /></div>
           <div>
             <span className="stat-label">Active days</span>
             <strong>{activeDaysCount} <em>/ {dayCount}</em></strong>
@@ -189,6 +234,7 @@ function InsightsPage() {
           </div>
         </article>
         <article className="stat-card">
+          <div className="stat-icon green"><Trophy size={18} /></div>
           <div>
             <span className="stat-label">Top activity</span>
             <strong>{mix[0]?.name ?? '—'}</strong>
@@ -196,6 +242,7 @@ function InsightsPage() {
           </div>
         </article>
         <article className="stat-card">
+          <div className="stat-icon lime"><Target size={18} /></div>
           <div>
             <span className="stat-label">Goal completion</span>
             <strong>{completion}%</strong>
@@ -204,7 +251,15 @@ function InsightsPage() {
         </article>
       </section>
 
-      {!isLoading && periodSessions.length === 0 && !error && (
+      <FocusBalanceCard
+        focusedMinutes={trackedMinutes}
+        notFocusedMinutes={entertainmentMinutes}
+        offsetMinutes={offsetMinutes}
+        entertainmentAllowanceMinutes={entertainmentAllowanceMinutes}
+        period={period}
+      />
+
+      {!isLoading && focusPeriodSessions.length === 0 && entertainmentMinutes === 0 && !error && (
         <p className="data-status">No sessions in this period yet.</p>
       )}
 
@@ -234,11 +289,11 @@ function InsightsPage() {
           <div className="card-heading compact">
             <div>
               <p className="eyebrow">Trends</p>
-              <h2>{period === 'week' ? 'Daily' : period === 'month' ? 'Weekly' : 'Monthly'} focus</h2>
+              <h2>{period === 'week' ? 'Daily' : period === 'month' ? 'Weekly' : 'Monthly'} balance</h2>
               <p className="chart-context">
                 {period === 'week'
-                  ? `Daily totals for ${formatShortDate(range.from)} – ${formatShortDate(range.to)} · all activities`
-                  : `Total focus in the selected ${period} · all activities`}
+                  ? `Daily focused and not focused time for ${formatShortDate(range.from)} – ${formatShortDate(range.to)}`
+                  : `Focused and not focused time in the selected ${period}`}
               </p>
             </div>
           </div>
@@ -248,19 +303,29 @@ function InsightsPage() {
                 className="insight-column"
                 key={point.key}
                 tabIndex={0}
-                aria-label={`${point.tooltipTitle ?? point.label}${point.detail ? `, ${point.detail}` : ''}: ${formatDuration(point.minutes)} focused`}
+                aria-label={`${point.tooltipTitle ?? point.label}${point.detail ? `, ${point.detail}` : ''}: ${formatDuration(point.minutes)} focused, ${formatDuration(point.notFocusedMinutes ?? 0)} not focused`}
               >
                 <div className="insight-bar-slot">
-                  <span
-                    className="insight-column-bar"
-                    style={{ height: `${Math.max((point.minutes / maxTrend) * 100, point.minutes ? 4 : 0)}%` }}
-                    title={`${point.tooltipTitle ?? point.label}${point.detail ? `, ${point.detail}` : ''}: ${formatDuration(point.minutes)}`}
-                  />
+                  <div
+                    className="insight-balance-stack"
+                    style={{
+                      height: `${Math.max(((point.minutes + (point.notFocusedMinutes ?? 0)) / maxTrend) * 100, point.minutes || point.notFocusedMinutes ? 4 : 0)}%`,
+                    }}
+                  >
+                    <span
+                      className="insight-balance-segment not-focused"
+                      style={{ flex: point.notFocusedMinutes ?? 0 }}
+                    />
+                    <span
+                      className="insight-balance-segment focused"
+                      style={{ flex: point.minutes }}
+                    />
+                  </div>
                   <span className="chart-tooltip" role="tooltip">
                     <strong>{point.tooltipTitle ?? point.label}</strong>
                     <small>
                       {point.detail ? `${point.detail} · ` : ''}
-                      {formatDuration(point.minutes)} focused
+                      {formatDuration(point.minutes)} focused · {formatDuration(point.notFocusedMinutes ?? 0)} not focused
                     </small>
                   </span>
                 </div>
@@ -392,10 +457,10 @@ function InsightsPage() {
                       className="plan-actual"
                       style={{ width: `${(week.actualMinutes / maxPlan) * 100}%` }}
                     />
-                    <i className="plan-target" style={{ left: `${(week.targetMinutes / maxPlan) * 100}%` }} />
+                    <i className="plan-target" style={{ left: `${(week.requiredFocusMinutes / maxPlan) * 100}%` }} />
                   </div>
                   <span className="insight-bar-value">
-                    {formatDuration(week.actualMinutes)} / {formatDuration(week.targetMinutes)}
+                    {formatDuration(week.actualMinutes)} / {formatDuration(week.requiredFocusMinutes)}
                   </span>
                 </div>
               ))
@@ -555,6 +620,58 @@ function ChartArea({
 function formatScaleValue(minutes: number) {
   if (minutes >= 60) return `${Math.round(minutes / 60)}h`
   return `${Math.round(minutes)}m`
+}
+
+function FocusBalanceCard({
+  focusedMinutes,
+  notFocusedMinutes,
+  offsetMinutes,
+  entertainmentAllowanceMinutes,
+  period,
+}: {
+  focusedMinutes: number
+  notFocusedMinutes: number
+  offsetMinutes: number
+  entertainmentAllowanceMinutes: number
+  period: InsightPeriod
+}) {
+  const totalMinutes = focusedMinutes + notFocusedMinutes
+  const focusedShare = totalMinutes ? (focusedMinutes / totalMinutes) * 100 : 0
+  const notFocusedShare = totalMinutes ? (notFocusedMinutes / totalMinutes) * 100 : 0
+  const periodLabel = period === 'week' ? 'this week' : `this ${period}`
+
+  return (
+    <article className="card focus-balance-card">
+      <div className="card-heading compact">
+        <div>
+          <p className="eyebrow">Focus balance</p>
+          <h2>Focused vs. not focused</h2>
+          <p>{`How your tracked time compares ${periodLabel}.`}</p>
+        </div>
+      </div>
+      <div
+        aria-label={`${formatDuration(focusedMinutes)} focused and ${formatDuration(notFocusedMinutes)} not focused`}
+        className="focus-balance-track"
+        role="img"
+      >
+        <span className="focus-balance-focused" style={{ width: `${focusedShare}%` }} />
+        <span className="focus-balance-not-focused" style={{ width: `${notFocusedShare}%` }} />
+      </div>
+      <div className="focus-balance-legend">
+        <div>
+          <span className="focus-balance-label"><i className="focused" />Focused</span>
+          <strong>{formatDuration(focusedMinutes)}</strong>
+          <small>{focusedShare.toFixed(1)}%</small>
+        </div>
+        <div>
+          <span className="focus-balance-label"><i className="not-focused" />Not focused</span>
+          <strong>{formatDuration(notFocusedMinutes)}</strong>
+          <small>{notFocusedShare.toFixed(1)}%</small>
+        </div>
+        <p>{formatDuration(entertainmentAllowanceMinutes)} of not-focused time is included; excess adds {formatDuration(offsetMinutes)} to the required focus.</p>
+      </div>
+    </article>
+  )
 }
 
 function BarList({

@@ -80,6 +80,26 @@ After submission processing completes, invite the device through TestFlight.
 Production builds use the same on-device SQLite database and do not require the
 FocusFlow web server.
 
+### Releasing a schema-changing version
+
+The current mobile release is `0.1.3`. Before building, merge the tested
+branch into `main`, confirm the generated migrations and changelog entry are
+committed, then run:
+
+```bash
+cd mobile
+npm run db:check
+npm run typecheck
+npm run lint
+npm test
+npx eas-cli@latest build --profile preview --platform ios
+```
+
+Install the preview build and verify that an existing database migrates
+without losing sessions. After that smoke test, create the production build
+and submit it to TestFlight or Google Play. The app version in `app.json`
+controls the store release version; increment it for each released update.
+
 To inspect previous builds:
 
 ```bash

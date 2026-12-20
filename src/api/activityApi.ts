@@ -1,4 +1,4 @@
-import type { ActivityIconName, DayData } from '../types/tracker'
+import type { ActivityIconName, ActivityType, DayData } from '../types/tracker'
 
 type DashboardResponse = {
   year: number
@@ -11,6 +11,8 @@ export type ActivityOption = {
   color: string
   icon: ActivityIconName
   isActive: boolean
+  activityType: ActivityType
+  offsetRatio: number
 }
 
 export type UpdateActivityInput = {
@@ -18,12 +20,15 @@ export type UpdateActivityInput = {
   color?: string
   icon?: ActivityIconName
   isActive?: boolean
+  activityType?: ActivityType
+  offsetRatio?: number
 }
 
 export type AppSettings = {
   id: number
   displayName: string
   defaultWeeklyTargetMinutes: number
+  weeklyEntertainmentAllowanceMinutes: number
   weekStartsOn: number
   theme: 'dark'
   notificationsEnabled: boolean
@@ -56,6 +61,8 @@ export type CreateFocusSessionInput = {
   activityName: string
   startTime: string
   endTime: string
+  activityType?: ActivityType
+  offsetRatio?: number
   note?: string
 }
 
@@ -63,6 +70,10 @@ export type WeeklyGoalProgress = {
   weekStart: string
   targetMinutes: number
   trackedMinutes: number
+  entertainmentMinutes: number
+  entertainmentAllowanceMinutes: number
+  offsetMinutes: number
+  requiredFocusMinutes: number
   remainingMinutes: number
   progressPercent: number
 }
@@ -74,6 +85,8 @@ export type FocusSessionRow = {
   durationMinutes: number
   startedAt: string | null
   endedAt: string | null
+  activityType?: ActivityType
+  offsetRatio?: number
   note: string | null
 }
 

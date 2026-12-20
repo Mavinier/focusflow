@@ -16,7 +16,7 @@ const dayData: DayData = {
     totalMinutes: 60,
     note: '',
     activities: [
-      { name: 'Java', color: '#d8f26b', duration: 60, icon: 'code' },
+      { name: 'Java', color: '#d8f26b', duration: 60, icon: 'code', activityType: 'focus', offsetRatio: 1 },
     ],
   },
   '2026-01-02': {
@@ -24,8 +24,8 @@ const dayData: DayData = {
     totalMinutes: 120,
     note: '',
     activities: [
-      { name: 'Java', color: '#d8f26b', duration: 30, icon: 'code' },
-      { name: 'SQL', color: '#7ed6c0', duration: 90, icon: 'database' },
+      { name: 'Java', color: '#d8f26b', duration: 30, icon: 'code', activityType: 'focus', offsetRatio: 1 },
+      { name: 'SQL', color: '#7ed6c0', duration: 90, icon: 'database', activityType: 'focus', offsetRatio: 1 },
     ],
   },
   '2026-01-04': {
@@ -33,7 +33,7 @@ const dayData: DayData = {
     totalMinutes: 45,
     note: '',
     activities: [
-      { name: 'SQL', color: '#7ed6c0', duration: 45, icon: 'database' },
+      { name: 'SQL', color: '#7ed6c0', duration: 45, icon: 'database', activityType: 'focus', offsetRatio: 1 },
     ],
   },
 }

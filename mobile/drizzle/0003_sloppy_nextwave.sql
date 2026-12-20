@@ -1,0 +1,1 @@
+ALTER TABLE `app_settings` ADD `weekly_entertainment_allowance_minutes` integer DEFAULT 420 NOT NULL;

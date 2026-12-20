@@ -67,7 +67,7 @@ function Sidebar({
           <p>
             {weeklyProgress.remainingMinutes > 0
               ? `${formatDuration(weeklyProgress.remainingMinutes)} left to reach your goal`
-              : `${formatDuration(Math.abs(weeklyProgress.remainingMinutes))} over your goal`}
+              : 'Focus requirement met'}
           </p>
         </button>
         <NavLink className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`} to="/settings">

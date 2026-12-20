@@ -4,11 +4,13 @@ import type { AppDatabase } from './database'
 import { activities, appSettings, weeklyGoals } from './schema'
 
 export const DEFAULT_WEEKLY_TARGET_MINUTES = 10 * 60
+export const DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES = 7 * 60
 
 export const DEFAULT_APP_SETTINGS = {
   id: 1,
   displayName: 'Marlon Moura',
   defaultWeeklyTargetMinutes: DEFAULT_WEEKLY_TARGET_MINUTES,
+  weeklyEntertainmentAllowanceMinutes: DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
   weekStartsOn: 1,
   theme: 'dark',
   notificationsEnabled: 1,
@@ -24,12 +26,12 @@ export const DEFAULT_APP_SETTINGS = {
  * log the common FocusFlow areas.
  */
 export const DEFAULT_ACTIVITY_DEFINITIONS = [
-  { name: 'Java', color: '#d8f26b', icon: 'code' },
-  { name: 'SQL', color: '#7ed6c0', icon: 'database' },
-  { name: 'NoSQL', color: '#c2a6ff', icon: 'database' },
-  { name: 'Project work', color: '#a8b9ff', icon: 'work' },
-  { name: 'Reading', color: '#f5b97d', icon: 'book' },
-  { name: 'Notes & review', color: '#ff9eaa', icon: 'notes' },
+  { name: 'Java', color: '#d8f26b', icon: 'code', activityType: 'focus', offsetRatio: 1 },
+  { name: 'SQL', color: '#7ed6c0', icon: 'database', activityType: 'focus', offsetRatio: 1 },
+  { name: 'NoSQL', color: '#c2a6ff', icon: 'database', activityType: 'focus', offsetRatio: 1 },
+  { name: 'Project work', color: '#a8b9ff', icon: 'work', activityType: 'focus', offsetRatio: 1 },
+  { name: 'Reading', color: '#f5b97d', icon: 'book', activityType: 'focus', offsetRatio: 1 },
+  { name: 'Notes & review', color: '#ff9eaa', icon: 'notes', activityType: 'focus', offsetRatio: 1 },
 ] as const
 
 export function seedDefaults(database: AppDatabase) {

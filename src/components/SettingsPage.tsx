@@ -1,6 +1,17 @@
-import { Check, ChevronDown, LoaderCircle, Palette, Save, Settings2 } from 'lucide-react'
+import {
+  Archive,
+  ArchiveRestore,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  LoaderCircle,
+  Palette,
+  Save,
+  Sparkles,
+  Settings2,
+} from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import {
   fetchActivities,
   fetchSettings,
@@ -12,6 +23,7 @@ import {
 } from '../api/activityApi'
 import type { AppOutletContext } from '../types/app'
 import { ACTIVITY_COLOR_PALETTE } from '../data/activityColors'
+import type { ActivityType } from '../types/tracker'
 
 type SettingsDraft = AppSettings
 
@@ -67,6 +79,7 @@ function SettingsPage() {
     const input: UpdateSettingsInput = {
       displayName: settings.displayName,
       defaultWeeklyTargetMinutes: settings.defaultWeeklyTargetMinutes,
+      weeklyEntertainmentAllowanceMinutes: settings.weeklyEntertainmentAllowanceMinutes,
       weekStartsOn: settings.weekStartsOn,
       theme: settings.theme,
       notificationsEnabled: settings.notificationsEnabled,
@@ -90,8 +103,8 @@ function SettingsPage() {
 
   function updateActivityDraft(
     id: number,
-    key: keyof Pick<ActivityOption, 'name' | 'color' | 'icon'>,
-    value: string,
+    key: keyof Pick<ActivityOption, 'name' | 'color' | 'icon' | 'activityType' | 'offsetRatio'>,
+    value: string | number,
   ) {
     setActivities((current) =>
       current.map((activity) =>
@@ -103,15 +116,27 @@ function SettingsPage() {
     setActivityError(null)
   }
 
-  async function handleActivitySave(activity: ActivityOption) {
+  async function handleActivitySave(activity: ActivityOption, activityOffsetRatio: string) {
     setSavingActivityId(activity.id)
     setActivityError(null)
+
+    const parsedOffsetRatio = Number(activityOffsetRatio)
+    if (
+      activity.activityType === 'entertainment' &&
+      (!activityOffsetRatio.trim() || !Number.isFinite(parsedOffsetRatio) || parsedOffsetRatio <= 0)
+    ) {
+      setActivityError('Focus offset must be a positive number before saving.')
+      setSavingActivityId(null)
+      return
+    }
 
     try {
       const updatedActivity = await updateActivity(activity.id, {
         name: activity.name,
         color: activity.color,
         icon: activity.icon,
+        activityType: activity.activityType,
+        offsetRatio: activity.activityType === 'entertainment' ? parsedOffsetRatio : 1,
       })
       setActivities((current) =>
         current.map((item) => item.id === updatedActivity.id ? updatedActivity : item),
@@ -214,6 +239,25 @@ function SettingsPage() {
                 </label>
 
                 <label className="settings-field">
+                  Weekly not-focused allowance
+                  <div className="settings-input-with-suffix">
+                    <input
+                      min="0"
+                      max="168"
+                      step="0.5"
+                      type="number"
+                      value={settings.weeklyEntertainmentAllowanceMinutes / 60}
+                      onChange={(event) => updateDraft(
+                        'weeklyEntertainmentAllowanceMinutes',
+                        Math.round(Number(event.target.value || 0) * 60),
+                      )}
+                    />
+                    <span>hours</span>
+                  </div>
+                  <small>Not-focused time within this allowance does not increase the focus requirement.</small>
+                </label>
+
+                <label className="settings-field">
                   Week starts on
                   <div className="settings-select-control">
                     <select
@@ -244,12 +288,12 @@ function SettingsPage() {
               <div className="settings-card-heading">
                 <span className="settings-icon peach"><Palette size={16} /></span>
                 <div>
-                  <p className="eyebrow">Focus areas</p>
-                  <h2>Activity color and icon</h2>
+                  <p className="eyebrow">Activity areas</p>
+                  <h2>Activity type and offset</h2>
                 </div>
               </div>
               <p className="settings-card-copy">
-                Rename an area or adjust its visual identity. Existing sessions keep their history.
+                Rename an area, adjust its visual identity, or classify it as focus or entertainment. Existing sessions keep their history and settings snapshot.
               </p>
 
               <div className="activity-settings-list">
@@ -257,7 +301,7 @@ function SettingsPage() {
                   <ActivitySettingsRow
                     activity={activity}
                     isSaving={savingActivityId === activity.id}
-                    key={activity.id}
+                    key={`${activity.id}-${activity.offsetRatio}`}
                     onChange={updateActivityDraft}
                     onSave={handleActivitySave}
                   onToggleActive={handleActivityToggle}
@@ -328,6 +372,23 @@ function SettingsPage() {
               </label>
             </article>
 
+            <article className="card settings-card whats-new-settings-card">
+              <div className="settings-card-heading">
+                <span className="settings-icon"><Sparkles size={16} /></span>
+                <div>
+                  <p className="eyebrow">Product updates</p>
+                  <h2>What’s new</h2>
+                </div>
+              </div>
+              <p className="settings-card-copy">
+                Review the latest FocusFlow features, improvements, and fixes.
+              </p>
+              <Link className="settings-whats-new-link" to="/settings/whats-new">
+                View release history
+                <ChevronRight size={15} />
+              </Link>
+            </article>
+
             <article className="card settings-card settings-save-card">
               <div>
                 <p className="eyebrow">Ready?</p>
@@ -351,10 +412,10 @@ type ActivitySettingsRowProps = {
   isSaving: boolean
   onChange: (
     id: number,
-    key: keyof Pick<ActivityOption, 'name' | 'color' | 'icon'>,
-    value: string,
+    key: keyof Pick<ActivityOption, 'name' | 'color' | 'icon' | 'activityType' | 'offsetRatio'>,
+    value: string | number,
   ) => void
-  onSave: (activity: ActivityOption) => void
+  onSave: (activity: ActivityOption, offsetRatio: string) => void
   onToggleActive: (activity: ActivityOption) => void
 }
 
@@ -365,6 +426,8 @@ function ActivitySettingsRow({
   onSave,
   onToggleActive,
 }: ActivitySettingsRowProps) {
+  const [offsetRatioInput, setOffsetRatioInput] = useState(String(activity.offsetRatio))
+
   return (
     <div className={`activity-settings-row${activity.isActive ? '' : ' archived'}`}>
       <span className="activity-color-preview" style={{ backgroundColor: activity.color }} />
@@ -396,6 +459,40 @@ function ActivitySettingsRow({
       </div>
       <div className="settings-select-control compact">
         <select
+          aria-label={`${activity.name} type`}
+          value={activity.activityType}
+          onChange={(event) => onChange(
+            activity.id,
+            'activityType',
+            event.target.value as ActivityType,
+          )}
+        >
+          <option value="focus">Focus</option>
+          <option value="entertainment">Entertainment</option>
+        </select>
+        <ChevronDown size={12} />
+      </div>
+      {activity.activityType === 'entertainment' ? (
+        <label
+          className="activity-ratio-control"
+          title="Focus hours per entertainment hour"
+        >
+          <span>Offset</span>
+          <input
+            aria-label={`${activity.name} focus offset ratio`}
+            min="0.01"
+            step="0.01"
+            type="number"
+            value={offsetRatioInput}
+            onChange={(event) => setOffsetRatioInput(event.target.value)}
+          />
+          <span aria-hidden="true">× focus</span>
+        </label>
+      ) : (
+        <span aria-hidden="true" className="activity-ratio-placeholder" />
+      )}
+      <div className="settings-select-control compact">
+        <select
           aria-label={`${activity.name} color`}
           value={activity.color}
           onChange={(event) => onChange(activity.id, 'color', event.target.value)}
@@ -411,7 +508,7 @@ function ActivitySettingsRow({
         className="activity-save-button"
         disabled={isSaving}
         type="button"
-        onClick={() => onSave(activity)}
+        onClick={() => onSave(activity, offsetRatioInput)}
       >
         {isSaving ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />}
       </button>
@@ -419,10 +516,11 @@ function ActivitySettingsRow({
         aria-label={`${activity.isActive ? 'Archive' : 'Restore'} ${activity.name}`}
         className="activity-archive-button"
         disabled={isSaving}
+        title={`${activity.isActive ? 'Archive' : 'Restore'} ${activity.name}`}
         type="button"
         onClick={() => onToggleActive(activity)}
       >
-        {activity.isActive ? 'Archive' : 'Restore'}
+        {activity.isActive ? <Archive size={14} /> : <ArchiveRestore size={14} />}
       </button>
     </div>
   )

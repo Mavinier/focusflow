@@ -15,6 +15,7 @@ import {
   getPeriodRange,
   goalCompletionRate,
   hourHistogram,
+  isFocusSession,
   longestSessions,
   mixFromSessions,
   neglectedAreas,
@@ -31,6 +32,7 @@ import {
 } from '../../src/utils/insights'
 import { formatDuration, formatShortDate, getTodayDateKey } from '../../src/utils/tracker'
 import { repositories } from '../../src/db/repositories'
+import { DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES } from '../../src/utils/goals'
 
 const PERIODS: { id: InsightPeriod; label: string }[] = [
   { id: 'week', label: 'Week' },
@@ -47,6 +49,9 @@ export default function InsightsScreen() {
   const [sessions, setSessions] = useState<FocusSessionRow[]>([])
   const [notes, setNotes] = useState<DailyNoteRow[]>([])
   const [goals, setGoals] = useState(repositories.weeklyGoals.list())
+  const [entertainmentAllowanceMinutes, setEntertainmentAllowanceMinutes] = useState(
+    DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+  )
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -57,6 +62,10 @@ export default function InsightsScreen() {
         setSessions(repositories.focusSessions.listWithActivities())
         setNotes(repositories.dailyNotes.listBetween('0000-01-01', '9999-12-31'))
         setGoals(repositories.weeklyGoals.list())
+        setEntertainmentAllowanceMinutes(
+          repositories.appSettings.get()?.weeklyEntertainmentAllowanceMinutes
+            ?? DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+        )
         setError(null)
       } catch (loadError: unknown) {
         setError(loadError instanceof Error ? loadError.message : 'Unable to load insights.')
@@ -89,8 +98,15 @@ export default function InsightsScreen() {
     [currentYear, period, periodSessions, today, yearSessions],
   )
   const weeks = useMemo(
-    () => plannedVsActual(periodSessions, goals, range.from, range.to),
-    [goals, periodSessions, range],
+    () => plannedVsActual(
+      periodSessions,
+      goals,
+      range.from,
+      range.to,
+      undefined,
+      entertainmentAllowanceMinutes,
+    ),
+    [entertainmentAllowanceMinutes, goals, periodSessions, range],
   )
   const yearDayData = useMemo(
     () => sessionsToDayData(yearSessions, notes),
@@ -122,7 +138,16 @@ export default function InsightsScreen() {
     [currentStreak, longestStreak, longSessions, periodStreak, weeks],
   )
   const trackedMinutes = totalMinutes(periodSessions)
-  const activeDaysCount = new Set(periodSessions.map((session) => session.activityDate)).size
+  const focusPeriodSessions = periodSessions.filter(isFocusSession)
+  const entertainmentMinutes = periodSessions
+    .filter((session) => !isFocusSession(session))
+    .reduce((total, session) => total + session.durationMinutes, 0)
+  const offsetMinutes = weeks.reduce((total, week) => total + week.offsetMinutes, 0)
+  const totalTrackedMinutes = trackedMinutes + entertainmentMinutes
+  const notFocusedShare = totalTrackedMinutes
+    ? Math.round((entertainmentMinutes / totalTrackedMinutes) * 1000) / 10
+    : 0
+  const activeDaysCount = new Set(focusPeriodSessions.map((session) => session.activityDate)).size
   const dayCount = countDaysInRange(range.from, range.to)
   const activeRatio = Math.round((activeDaysCount / dayCount) * 1000) / 10
 
@@ -163,11 +188,45 @@ export default function InsightsScreen() {
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <View style={styles.summaryGrid}>
-        <SummaryStat label="Time in period" value={formatDuration(trackedMinutes)} detail={`${formatShortDate(range.from)} – ${formatShortDate(range.to)}`} />
-        <SummaryStat label="Active days" value={`${activeDaysCount} / ${dayCount}`} detail={`${activeRatio}% of days had focus`} />
-        <SummaryStat label="Top activity" value={mix[0]?.name ?? '—'} detail={mix[0] ? formatDuration(mix[0].durationMinutes) : 'No activity yet'} />
-        <SummaryStat label="Goal completion" value={`${goalCompletionRate(weeks)}%`} detail={`${weeks.filter((week) => week.met).length} of ${weeks.length} weeks met`} />
+        <SummaryStat
+          icon="time-outline"
+          label="Focused time"
+          value={formatDuration(trackedMinutes)}
+          detail={`${formatShortDate(range.from)} – ${formatShortDate(range.to)}`}
+        />
+        <SummaryStat
+          icon="remove-circle-outline"
+          label="Not focused"
+          value={formatDuration(entertainmentMinutes)}
+          detail={`${formatDuration(trackedMinutes)} focused · ${notFocusedShare}% not focused · ${formatDuration(entertainmentAllowanceMinutes)} included · +${formatDuration(offsetMinutes)} required`}
+        />
+        <SummaryStat
+          icon="calendar-outline"
+          label="Active days"
+          value={`${activeDaysCount} / ${dayCount}`}
+          detail={`${activeRatio}% of days had focus`}
+        />
+        <SummaryStat
+          icon="trophy-outline"
+          label="Top activity"
+          value={mix[0]?.name ?? '—'}
+          detail={mix[0] ? formatDuration(mix[0].durationMinutes) : 'No activity yet'}
+        />
+        <SummaryStat
+          icon="checkmark-circle-outline"
+          label="Goal completion"
+          value={`${goalCompletionRate(weeks)}%`}
+          detail={`${weeks.filter((week) => week.met).length} of ${weeks.length} weeks met`}
+        />
       </View>
+
+      <FocusBalanceCard
+        focusedMinutes={trackedMinutes}
+        notFocusedMinutes={entertainmentMinutes}
+        offsetMinutes={offsetMinutes}
+        entertainmentAllowanceMinutes={entertainmentAllowanceMinutes}
+        period={period}
+      />
 
       <SurfaceCard description="Minutes grouped by activity area." title="Focus mix">
         <BarList
@@ -186,8 +245,8 @@ export default function InsightsScreen() {
       <SurfaceCard
         description={period === 'week'
           ? `${formatShortDate(range.from)} – ${formatShortDate(range.to)}`
-          : `Total focus in the selected ${period}.`}
-        title={period === 'week' ? 'Daily focus' : period === 'month' ? 'Weekly focus' : 'Monthly focus'}
+          : `Focused and not focused time in the selected ${period}.`}
+        title={period === 'week' ? 'Daily balance' : period === 'month' ? 'Weekly balance' : 'Monthly balance'}
       >
         <BarChart
           empty="No trend data yet."
@@ -195,6 +254,7 @@ export default function InsightsScreen() {
             key: point.key,
             label: point.label,
             minutes: point.minutes,
+            notFocusedMinutes: point.notFocusedMinutes,
             value: formatDuration(point.minutes),
           }))}
           showScale={showChartScale}
@@ -338,12 +398,84 @@ export default function InsightsScreen() {
   )
 }
 
-function SummaryStat({ detail, label, value }: { detail: string; label: string; value: string }) {
+type SummaryIconName = keyof typeof Ionicons.glyphMap
+
+function FocusBalanceCard({
+  focusedMinutes,
+  notFocusedMinutes,
+  offsetMinutes,
+  entertainmentAllowanceMinutes,
+  period,
+}: {
+  focusedMinutes: number
+  notFocusedMinutes: number
+  offsetMinutes: number
+  entertainmentAllowanceMinutes: number
+  period: InsightPeriod
+}) {
+  const totalMinutes = focusedMinutes + notFocusedMinutes
+  const focusedShare = totalMinutes ? (focusedMinutes / totalMinutes) * 100 : 0
+  const notFocusedShare = totalMinutes ? (notFocusedMinutes / totalMinutes) * 100 : 0
+  const periodLabel = period === 'week' ? 'this week' : `this ${period}`
+
+  return (
+    <SurfaceCard
+      description={`How your tracked time compares ${periodLabel}.`}
+      title="Focus balance"
+    >
+      <View
+        accessibilityLabel={`${formatDuration(focusedMinutes)} focused and ${formatDuration(notFocusedMinutes)} not focused`}
+        style={styles.focusBalanceTrack}
+      >
+        <View style={[styles.focusBalanceFocused, { width: `${focusedShare}%` }]} />
+        <View style={[styles.focusBalanceNotFocused, { width: `${notFocusedShare}%` }]} />
+      </View>
+      <View style={styles.focusBalanceLegend}>
+        <View style={styles.focusBalanceMetric}>
+          <View style={styles.focusBalanceLabelRow}>
+            <View style={[styles.focusBalanceDot, styles.focusedDot]} />
+            <Text style={styles.focusBalanceLabel}>Focused</Text>
+          </View>
+          <Text style={styles.focusBalanceValue}>{formatDuration(focusedMinutes)}</Text>
+          <Text style={styles.focusBalancePercent}>{focusedShare.toFixed(1)}%</Text>
+        </View>
+        <View style={styles.focusBalanceMetric}>
+          <View style={styles.focusBalanceLabelRow}>
+            <View style={[styles.focusBalanceDot, styles.notFocusedDot]} />
+            <Text style={styles.focusBalanceLabel}>Not focused</Text>
+          </View>
+          <Text style={styles.focusBalanceValue}>{formatDuration(notFocusedMinutes)}</Text>
+          <Text style={styles.focusBalancePercent}>{notFocusedShare.toFixed(1)}%</Text>
+        </View>
+      </View>
+      <Text style={styles.focusBalanceNote}>
+        {formatDuration(entertainmentAllowanceMinutes)} of not-focused time is included; excess adds {formatDuration(offsetMinutes)} to the required focus.
+      </Text>
+    </SurfaceCard>
+  )
+}
+
+function SummaryStat({
+  detail,
+  icon,
+  label,
+  value,
+}: {
+  detail: string
+  icon: SummaryIconName
+  label: string
+  value: string
+}) {
   return (
     <View style={styles.summaryStat}>
-      <Text style={styles.summaryLabel}>{label}</Text>
+      <View style={styles.summaryStatHeader}>
+        <View style={styles.summaryIcon}>
+          <Ionicons color={colors.accent} name={icon} size={15} />
+        </View>
+        <Text style={styles.summaryLabel}>{label}</Text>
+      </View>
       <Text numberOfLines={1} style={styles.summaryValue}>{value}</Text>
-      <Text numberOfLines={1} style={styles.summaryDetail}>{detail}</Text>
+      <Text style={styles.summaryDetail}>{detail}</Text>
     </View>
   )
 }
@@ -385,11 +517,14 @@ function BarChart({
   showScale,
 }: {
   empty: string
-  items: { key: string; label: string; minutes: number; value: string }[]
+  items: { key: string; label: string; minutes: number; notFocusedMinutes?: number; value: string }[]
   showScale: boolean
 }) {
   if (!items.length) return <Text style={styles.emptyText}>{empty}</Text>
-  const max = Math.max(...items.map((item) => item.minutes), 1)
+  const max = Math.max(
+    ...items.map((item) => item.minutes + (item.notFocusedMinutes ?? 0)),
+    1,
+  )
 
   return (
     <View>
@@ -399,7 +534,21 @@ function BarChart({
           {items.map((item) => (
             <View key={item.key} style={styles.chartColumn}>
               <View style={styles.chartBarSlot}>
-                <View style={[styles.chartBar, { height: `${item.minutes ? Math.max((item.minutes / max) * 100, 4) : 0}%` }]} />
+                {item.notFocusedMinutes === undefined ? (
+                  <View style={[styles.chartBar, { height: `${item.minutes ? Math.max((item.minutes / max) * 100, 4) : 0}%` }]} />
+                ) : (
+                  <View
+                    style={[
+                      styles.chartBarStack,
+                      {
+                        height: `${Math.max(((item.minutes + item.notFocusedMinutes) / max) * 100, item.minutes || item.notFocusedMinutes ? 4 : 0)}%`,
+                      },
+                    ]}
+                  >
+                    <View style={[styles.chartBarSegment, styles.chartBarNotFocused, { flex: item.notFocusedMinutes }]} />
+                    <View style={[styles.chartBarSegment, styles.chartBarFocused, { flex: item.minutes }]} />
+                  </View>
+                )}
               </View>
               <Text numberOfLines={1} style={styles.chartLabel}>{item.label}</Text>
               <Text style={styles.chartValue}>{item.value}</Text>
@@ -411,8 +560,8 @@ function BarChart({
   )
 }
 
-function PlanRow({ week }: { week: { actualMinutes: number; label: string; targetMinutes: number; met: boolean } }) {
-  const max = Math.max(week.actualMinutes, week.targetMinutes, 1)
+function PlanRow({ week }: { week: { actualMinutes: number; label: string; requiredFocusMinutes: number; met: boolean } }) {
+  const max = Math.max(week.actualMinutes, week.requiredFocusMinutes, 1)
   return (
     <View style={styles.planRow}>
       <View style={styles.planHeader}>
@@ -421,9 +570,9 @@ function PlanRow({ week }: { week: { actualMinutes: number; label: string; targe
       </View>
       <View style={styles.planTrack}>
         <View style={[styles.planActual, { width: `${(week.actualMinutes / max) * 100}%` }]} />
-        <View style={[styles.planTarget, { left: `${(week.targetMinutes / max) * 100}%` }]} />
+        <View style={[styles.planTarget, { left: `${(week.requiredFocusMinutes / max) * 100}%` }]} />
       </View>
-      <Text style={styles.planValue}>{formatDuration(week.actualMinutes)} / {formatDuration(week.targetMinutes)}</Text>
+      <Text style={styles.planValue}>{formatDuration(week.actualMinutes)} / {formatDuration(week.requiredFocusMinutes)}</Text>
     </View>
   )
 }
@@ -499,6 +648,19 @@ const styles = StyleSheet.create({
     minWidth: 140,
     padding: spacing.md,
   },
+  summaryStatHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  summaryIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radii.sm,
+    height: 24,
+    justifyContent: 'center',
+    width: 24,
+  },
   summaryLabel: {
     ...typography.label,
     color: colors.textSubtle,
@@ -511,6 +673,61 @@ const styles = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
     fontSize: 10,
+  },
+  focusBalanceTrack: {
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radii.pill,
+    flexDirection: 'row',
+    height: 12,
+    overflow: 'hidden',
+  },
+  focusBalanceFocused: {
+    backgroundColor: colors.accent,
+  },
+  focusBalanceNotFocused: {
+    backgroundColor: colors.warning,
+  },
+  focusBalanceLegend: {
+    flexDirection: 'row',
+    gap: spacing.lg,
+    marginTop: spacing.md,
+  },
+  focusBalanceMetric: {
+    flex: 1,
+  },
+  focusBalanceLabelRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  focusBalanceDot: {
+    borderRadius: radii.pill,
+    height: 7,
+    width: 7,
+  },
+  focusedDot: {
+    backgroundColor: colors.accent,
+  },
+  notFocusedDot: {
+    backgroundColor: colors.warning,
+  },
+  focusBalanceLabel: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  focusBalanceValue: {
+    ...typography.title,
+    color: colors.text,
+    marginTop: spacing.xs,
+  },
+  focusBalancePercent: {
+    ...typography.label,
+    color: colors.textSubtle,
+  },
+  focusBalanceNote: {
+    ...typography.label,
+    color: colors.textSubtle,
+    marginTop: spacing.md,
   },
   twoColumn: {
     gap: spacing.lg,
@@ -595,6 +812,22 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     minHeight: 2,
     width: 18,
+  },
+  chartBarStack: {
+    borderRadius: radii.sm,
+    flexDirection: 'column',
+    overflow: 'hidden',
+    width: 18,
+  },
+  chartBarSegment: {
+    minHeight: 0,
+    width: '100%',
+  },
+  chartBarFocused: {
+    backgroundColor: colors.accent,
+  },
+  chartBarNotFocused: {
+    backgroundColor: colors.warning,
   },
   chartLabel: {
     ...typography.label,

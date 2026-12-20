@@ -190,7 +190,7 @@
 
 .activity-settings-row {
   display: grid;
-  grid-template-columns: 9px minmax(100px, 1fr) minmax(90px, 0.65fr) minmax(92px, 0.7fr) 30px 58px;
+  grid-template-columns: 9px minmax(100px, 1fr) minmax(82px, 0.6fr) minmax(120px, 0.8fr) minmax(135px, 1fr) minmax(90px, 0.7fr) 30px 30px;
   gap: 8px;
   align-items: center;
 }
@@ -204,6 +204,33 @@
   height: 32px;
   min-width: 0;
   font-size: 9px;
+}
+
+.activity-ratio-control {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+  color: var(--faint);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.activity-ratio-placeholder {
+  display: block;
+  min-width: 0;
+  height: 32px;
+}
+
+.activity-ratio-control span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-ratio-control input {
+  width: 52px;
+  flex: 0 0 52px;
 }
 
 .activity-color-preview {
@@ -236,14 +263,16 @@
 }
 
 .activity-archive-button {
-  min-height: 30px;
-  padding: 0 7px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
   color: var(--peach);
   border: 1px solid rgba(245, 185, 125, 0.35);
   border-radius: 7px;
   background: transparent;
   cursor: pointer;
-  font-size: 9px;
 }
 
 .activity-archive-button:hover:not(:disabled) {
@@ -580,6 +609,14 @@
 
   .activity-settings-row select {
     grid-column: 2;
+  }
+
+  .activity-settings-row .activity-ratio-control {
+    grid-column: 2;
+  }
+
+  .activity-settings-row .activity-ratio-placeholder {
+    display: none;
   }
 
   .activity-settings-row .activity-save-button {

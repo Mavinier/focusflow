@@ -2,12 +2,19 @@ import { and, desc, eq, gte, isNull, lte } from 'drizzle-orm'
 import { db } from '../db/client'
 import { appSettings, focusSessions, notifications, weeklyGoals } from '../db/schema'
 import { getTodayDateKey, addDays, toDateKey } from '../../src/utils/tracker'
-import { DEFAULT_WEEKLY_TARGET_MINUTES, getWeekEnd, getWeekStart } from './week'
+import {
+  DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
+  DEFAULT_WEEKLY_TARGET_MINUTES,
+  getWeekEnd,
+  getWeekStart,
+} from './week'
+import { calculateEntertainmentOffsetMinutes } from '../../src/utils/insights'
 
 export const DEFAULT_APP_SETTINGS = {
   id: 1,
   displayName: 'Marlon Moura',
   defaultWeeklyTargetMinutes: DEFAULT_WEEKLY_TARGET_MINUTES,
+  weeklyEntertainmentAllowanceMinutes: DEFAULT_WEEKLY_ENTERTAINMENT_ALLOWANCE_MINUTES,
   weekStartsOn: 1,
   theme: 'dark',
   notificationsEnabled: 1,
@@ -48,7 +55,13 @@ export function syncNotifications() {
     .get()
   const targetMinutes = weeklyGoal?.targetMinutes ?? settings.defaultWeeklyTargetMinutes
   const weekSessions = db
-    .select({ duration: focusSessions.durationMinutes })
+    .select({
+      duration: focusSessions.durationMinutes,
+      activityDate: focusSessions.activityDate,
+      startedAt: focusSessions.startedAt,
+      activityType: focusSessions.activityType,
+      offsetRatio: focusSessions.offsetRatio,
+    })
     .from(focusSessions)
     .where(
       and(
@@ -57,9 +70,22 @@ export function syncNotifications() {
       ),
     )
     .all()
-  const trackedMinutes = weekSessions.reduce((total, session) => total + session.duration, 0)
+  const trackedMinutes = weekSessions
+    .filter((session) => session.activityType === 'focus')
+    .reduce((total, session) => total + session.duration, 0)
+  const offsetMinutes = calculateEntertainmentOffsetMinutes(
+    weekSessions.map((session) => ({
+      activityDate: session.activityDate,
+      startedAt: session.startedAt,
+      durationMinutes: session.duration,
+      activityType: session.activityType,
+      offsetRatio: session.offsetRatio,
+    })),
+    settings.weeklyEntertainmentAllowanceMinutes,
+  )
+  const requiredFocusMinutes = targetMinutes + offsetMinutes
 
-  if (settings.goalNotificationsEnabled && trackedMinutes >= targetMinutes) {
+  if (settings.goalNotificationsEnabled && trackedMinutes >= requiredFocusMinutes) {
     createNotification(
       `weekly-goal:${weekStart}:met`,
       'goal',
@@ -69,13 +95,13 @@ export function syncNotifications() {
     )
   } else if (
     settings.goalNotificationsEnabled &&
-    trackedMinutes >= Math.round(targetMinutes * 0.8)
+    trackedMinutes >= Math.round(requiredFocusMinutes * 0.8)
   ) {
     createNotification(
       `weekly-goal:${weekStart}:near`,
       'goal',
       'You are close to your weekly goal',
-      `${formatDuration(targetMinutes - trackedMinutes)} left to reach this week’s target.`,
+      `${formatDuration(requiredFocusMinutes - trackedMinutes)} left to reach this week’s target.`,
       '/goals',
     )
   }
@@ -83,6 +109,7 @@ export function syncNotifications() {
   const activeDates = db
     .select({ activityDate: focusSessions.activityDate })
     .from(focusSessions)
+    .where(eq(focusSessions.activityType, 'focus'))
     .all()
     .map((session) => session.activityDate)
     .filter((date) => date <= today)
